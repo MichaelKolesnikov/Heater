@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["uno-blink"]
+
+[workspace.dependencies]
+panic-halt = "1.0.0"
+
+[workspace.dependencies.arduino-hal]
+git = "https://github.com/Rahix/avr-hal"
+rev = "34c496e53bad16128d0cbae4e10a9e4855e35e87"
+features = ["arduino-uno"]
+
+[profile.dev]
+opt-level = "s"
+panic = "abort"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,1 +1,4 @@
 *.obsidian/*
+
+# Rust build artifacts
+/firmware/target/
