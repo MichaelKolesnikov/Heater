@@ -2,3 +2,67 @@
 
 # Rust build artifacts
 /firmware/target/
+
+# ==========================================
+# KiCad temporary and local files
+# (scoped to hardware/ -- matches at any depth below it)
+# ==========================================
+
+# Local project history
+/hardware/**/.history/
+
+# Automatic backups
+/hardware/**/*-backups/
+
+# Autosave files
+/hardware/**/_autosave-*
+
+# Footprint cache
+/hardware/**/fp-info-cache
+
+# Local project settings
+/hardware/**/*.kicad_prl
+
+# Lock files
+/hardware/**/~*.lck
+
+# ==========================================
+# KiCad temporary and backup files
+# ==========================================
+
+/hardware/**/*.000
+/hardware/**/*.bak
+/hardware/**/*.bck
+/hardware/**/*.kicad_pcb-bak
+/hardware/**/*.kicad_sch-bak
+/hardware/**/*-save.pro
+/hardware/**/*-save.kicad_pcb
+/hardware/**/*-bak
+/hardware/**/*-bak*
+/hardware/**/*~
+/hardware/**/~*
+/hardware/**/*.tmp
+/hardware/**/#auto_saved_files#
+
+# ==========================================
+# Project-specific recovery backups
+# ==========================================
+
+/hardware/thermal-loop-uno/_restore_backup_*/
+
+# ==========================================
+# Generated exports (regenerable, kept out of git)
+# ==========================================
+
+/hardware/output/
+/hardware/thermal-loop-uno.png
+/hardware/thermal-loop-uno.zip
+
+# ==========================================
+# Optional generated KiCad exports
+# Uncomment if you don't want to track them
+# ==========================================
+
+# /hardware/thermal-loop-uno/*.net
+# /hardware/thermal-loop-uno/*.dsn
+# /hardware/thermal-loop-uno/*.ses

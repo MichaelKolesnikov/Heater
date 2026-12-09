@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "ThermalStand")(type "KiCad")(uri "${KIPRJMOD}/ThermalStand.kicad_sym")(options "")(descr "Модули и аппараты теплового стенда"))
+)
