@@ -1,9 +1,24 @@
 [workspace]
 resolver = "2"
-members = ["uno-blink"]
+members = [
+    "crates/uno-blink",
+    "crates/thermal-core",
+    "crates/uno-test",
+    "crates/uno-demo",
+    "crates/test-pressure",
+    "crates/test-flow",
+    "crates/test-ds18b20",
+    "crates/test-gpio",
+    "crates/test-pwm",
+    "crates/test-heat",
+]
 
 [workspace.dependencies]
 panic-halt = "1.0.0"
+avr-device = "0.8.1"
+ufmt = "0.2.0"
+nb = "1.1.0"
+thermal-core = { path = "crates/thermal-core" }
 
 [workspace.dependencies.arduino-hal]
 git = "https://github.com/Rahix/avr-hal"

@@ -807,6 +807,79 @@ dependencies = [
 ]
 
 [[package]]
+name = "test-ds18b20"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "ufmt",
+]
+
+[[package]]
+name = "test-flow"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "ufmt",
+]
+
+[[package]]
+name = "test-gpio"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "ufmt",
+]
+
+[[package]]
+name = "test-heat"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "ufmt",
+]
+
+[[package]]
+name = "test-pressure"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "ufmt",
+]
+
+[[package]]
+name = "test-pwm"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "ufmt",
+]
+
+[[package]]
+name = "thermal-core"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -901,6 +974,30 @@ version = "0.1.0"
 dependencies = [
  "arduino-hal",
  "panic-halt",
+]
+
+[[package]]
+name = "uno-demo"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "thermal-core",
+ "ufmt",
+]
+
+[[package]]
+name = "uno-test"
+version = "0.1.0"
+dependencies = [
+ "arduino-hal",
+ "avr-device",
+ "nb 1.1.0",
+ "panic-halt",
+ "thermal-core",
+ "ufmt",
 ]
 
 [[package]]

@@ -10,6 +10,8 @@
 manifest := justfile_directory() + "/firmware/Cargo.toml"
 firmware_dir := justfile_directory() + "/firmware"
 elf := firmware_dir + "/target/avr-none/release/uno-blink.elf"
+elf_demo := firmware_dir + "/target/avr-none/release/uno-demo.elf"
+elf_test := firmware_dir + "/target/avr-none/release/uno-test.elf"
 schematic := "hardware/thermal-loop-uno/thermal-loop-uno.kicad_sch"
 
 default:
@@ -40,12 +42,13 @@ fmt-check:
     cd "{{firmware_dir}}" && cargo fmt --check --manifest-path "{{manifest}}"
 
 # Flash firmware to the board (requires connected Arduino Uno, via ravedude)
-run:
-    cd "{{firmware_dir}}" && cargo run --release --manifest-path "{{manifest}}"
+# bin: uno-blink | uno-demo | uno-test | test-pressure | test-flow | test-ds18b20 | test-gpio | test-pwm | test-heat
+run bin="uno-demo":
+    cd "{{firmware_dir}}" && cargo run --release --bin {{bin}} --manifest-path "{{manifest}}"
 
-# Show firmware size
+# Show firmware sizes (all binaries)
 size: release
-    avr-size "{{elf}}"
+    avr-size "{{elf}}" "{{elf_demo}}" "{{elf_test}}"
 
 # Remove firmware build artifacts (firmware/target/)
 clean:

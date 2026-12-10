@@ -1,0 +1,13 @@
+[package]
+name = "uno-test"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+panic-halt.workspace = true
+arduino-hal.workspace = true
+avr-device.workspace = true
+thermal-core.workspace = true
+ufmt.workspace = true
+nb.workspace = true

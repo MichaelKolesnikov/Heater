@@ -1,0 +1,12 @@
+[package]
+name = "test-gpio"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+panic-halt.workspace = true
+arduino-hal.workspace = true
+avr-device.workspace = true
+ufmt.workspace = true
+nb.workspace = true
