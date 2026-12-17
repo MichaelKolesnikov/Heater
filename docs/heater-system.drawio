@@ -1,0 +1,342 @@
+<mxfile host="app.diagrams.net" compressed="false" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" version="29.2.6" pages="2">
+  <diagram id="functional" name="Управление и водяной контур">
+    <mxGraphModel dx="1472" dy="853" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="840" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pc" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=18;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Компьютер оператора&#10;Терминал USB" vertex="1">
+          <mxGeometry height="98" width="224" x="45" y="79" as="geometry" />
+        </mxCell>
+        <mxCell id="uno" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#234358;fontFamily=Arial;fontSize=21;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" value="Контроллер&#10;Arduino Uno R3" vertex="1">
+          <mxGeometry height="98" width="256" x="510" y="79" as="geometry" />
+        </mxCell>
+        <mxCell id="sensors" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="2 термозонда DS18B20&#10;2 датчика давления&#10;Датчик расхода воды YF-S201" vertex="1">
+          <mxGeometry height="131" width="270" x="1006" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="commands" edge="1" parent="1" source="pc" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=1;exitY=0.25;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" target="uno" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="commands-lab" connectable="0" parent="commands" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#465F70;fontFamily=Arial;fontSize=15;" value="Команды и задания" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-0.5" y="-18.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="telemetry" edge="1" parent="1" source="uno" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0;exitY=0.75;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" target="pc" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="telemetry-lab" connectable="0" parent="telemetry" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#465F70;fontFamily=Arial;fontSize=15;" value="Показания и состояние" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-0.5" y="18.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="signals" edge="1" parent="1" source="sensors" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=0;exitY=0.46;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.42;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" target="uno" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="signals-lab" connectable="0" parent="signals" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#18746F;fontFamily=Arial;fontSize=15;" value="Tвх, Tвых, p1, p2, Q" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-2" y="-19.21" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="water-title" parent="1" style="text;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=24;fontStyle=1;fontColor=#234358;align=left;verticalAlign=middle;spacing=0;" value="Путь воды через стенд" vertex="1">
+          <mxGeometry height="49" width="287" x="53" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="tank" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Бак с водой&#10;и ТЭНом E1" vertex="1">
+          <mxGeometry height="73" width="155" x="45" y="619" as="geometry" />
+        </mxCell>
+        <mxCell id="tout" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Tвых&#10;Выход бака" vertex="1">
+          <mxGeometry height="73" width="123" x="237" y="619" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="p1&#10;До насоса" vertex="1">
+          <mxGeometry height="73" width="119" x="397" y="619" as="geometry" />
+        </mxCell>
+        <mxCell id="pump" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Насос M1" vertex="1">
+          <mxGeometry height="73" width="128" x="553" y="619" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="p2&#10;После насоса" vertex="1">
+          <mxGeometry height="73" width="139" x="718" y="619" as="geometry" />
+        </mxCell>
+        <mxCell id="flow" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Расход Q&#10;YF-S201" vertex="1">
+          <mxGeometry height="73" width="148" x="894" y="619" as="geometry" />
+        </mxCell>
+        <mxCell id="rad" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Радиатор" vertex="1">
+          <mxGeometry height="73" width="196" x="1080" y="619" as="geometry" />
+        </mxCell>
+        <mxCell id="fan" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Вентилятор M2" vertex="1">
+          <mxGeometry height="51" width="196" x="1080" y="508" as="geometry" />
+        </mxCell>
+        <mxCell id="tin" parent="1" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" value="Tвх&#10;Вход в бак" vertex="1">
+          <mxGeometry height="63" width="175" x="536" y="745" as="geometry" />
+        </mxCell>
+        <mxCell id="water-tank" edge="1" parent="1" source="tank" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="tout" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="water-tout" edge="1" parent="1" source="tout" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="p1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="water-p1" edge="1" parent="1" source="p1" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="pump" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="water-pump" edge="1" parent="1" source="pump" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="p2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="water-p2" edge="1" parent="1" source="p2" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="flow" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="water-flow" edge="1" parent="1" source="flow" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="rad" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="air" edge="1" parent="1" source="fan" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" target="rad" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="air-lab" connectable="0" parent="air" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#465F70;fontFamily=Arial;fontSize=15;" value="Поток воздуха" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-75" y="-4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="back" edge="1" parent="1" source="rad" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="tin" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1178" y="776.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="back-lab" connectable="0" parent="back" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#18746F;fontFamily=Arial;fontSize=15;" value="Обратная линия" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-46.75" y="-19.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="back-tank" edge="1" parent="1" source="tin" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" target="tank" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="122.5" y="776.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ps1" vertex="1" parent="1" value="БП ТЭНа · PS1&#10;Низковольтный DC" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="15" y="242" width="188" height="47" />
+        </mxCell>
+        <mxCell id="mos1" vertex="1" parent="1" value="MOS-модуль U2&#10;SIG ← D5" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="52" y="313" width="228" height="54" />
+        </mxCell>
+        <mxCell id="act1" vertex="1" parent="1" value="ТЭН E1" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="52" y="397" width="228" height="46" />
+        </mxCell>
+        <mxCell id="drive-1" edge="1" parent="1" source="uno" target="mos1" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.18;exitY=1;exitPerimeter=0;entryX=0.82;entryY=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" value="">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="556.08" y="213" />
+              <mxPoint x="238.95999999999998" y="213" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="feed-1" edge="1" parent="1" source="ps1" target="mos1" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.25;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="load-1" edge="1" parent="1" source="mos1" target="act1" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#234358;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="ps2" vertex="1" parent="1" value="БП насоса · PS2&#10;Низковольтный DC" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="487" y="242" width="188" height="47" />
+        </mxCell>
+        <mxCell id="mos2" vertex="1" parent="1" value="MOS-модуль U3&#10;SIG ← D9" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="524" y="313" width="228" height="54" />
+        </mxCell>
+        <mxCell id="act2" vertex="1" parent="1" value="Насос M1" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="524" y="397" width="228" height="46" />
+        </mxCell>
+        <mxCell id="drive-2" edge="1" parent="1" source="uno" target="mos2" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.82;entryY=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" value="">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="638.0" y="224" />
+              <mxPoint x="710.96" y="224" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="feed-2" edge="1" parent="1" source="ps2" target="mos2" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.25;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="load-2" edge="1" parent="1" source="mos2" target="act2" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#234358;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="ps3" vertex="1" parent="1" value="БП вентилятора · PS3&#10;Низковольтный DC" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="989" y="242" width="188" height="47" />
+        </mxCell>
+        <mxCell id="mos3" vertex="1" parent="1" value="MOS-модуль U4&#10;SIG ← D10" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="1026" y="313" width="228" height="54" />
+        </mxCell>
+        <mxCell id="act3" vertex="1" parent="1" value="Вентилятор M2" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="1026" y="397" width="228" height="46" />
+        </mxCell>
+        <mxCell id="drive-3" edge="1" parent="1" source="uno" target="mos3" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.82;exitY=1;exitPerimeter=0;entryX=0.82;entryY=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" value="">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="719.92" y="213" />
+              <mxPoint x="1212.96" y="213" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="feed-3" edge="1" parent="1" source="ps3" target="mos3" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.25;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="load-3" edge="1" parent="1" source="mos3" target="act3" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#234358;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="sequence" name="Пуск, останов и защита">
+    <mxGraphModel dx="1400" dy="1170" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1170" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Пуск, останов и защита" style="text;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=31;fontStyle=1;fontColor=#234358;align=left;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="44" y="23" width="1312" height="43" />
+        </mxCell>
+        <mxCell id="subtitle" value="Алгоритм для версии с MOS-модулями. При останове контроллер устанавливает три управляющих сигнала в ноль." style="text;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#465F70;align=left;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="72" width="1310" height="28" />
+        </mxCell>
+        <mxCell id="run-h" value="Пуск с компьютера" style="text;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontStyle=1;fontColor=#234358;align=left;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="61" y="115" width="600" height="34" />
+        </mxCell>
+        <mxCell id="fault-h" value="Защита при пуске и работе" style="text;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontStyle=1;fontColor=#234358;align=left;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="830" y="115" width="540" height="34" />
+        </mxCell>
+        <mxCell id="idle" value="IDLE  ·  Ожидание&#10;Три выхода выключены" style="shape=rectangle;rounded=1;arcSize=20;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=18;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="290" y="167" width="326" height="65" />
+        </mxCell>
+        <mxCell id="sane" value="Оба зонда исправны&#10;и обе температуры&#10;ниже 50 °C?" style="shape=rhombus;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="258" y="275" width="390" height="136" />
+        </mxCell>
+        <mxCell id="refuse" value="Отказ в пуске&#10;Состояние IDLE" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#465F70;fillColor=#EFF5F8;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="310" width="160" height="66" />
+        </mxCell>
+        <mxCell id="activate" value="Задать скорость насоса через D9.&#10;До появления расхода нагрев выключен." style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#465F70;fillColor=#FFFFFF;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="248" y="452" width="410" height="67" />
+        </mxCell>
+        <mxCell id="pulses" value="Импульсы расхода&#10;поступили за 3 с?" style="shape=rhombus;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="258" y="539" width="390" height="124" />
+        </mxCell>
+        <mxCell id="running" value="RUNNING  ·  Рабочий режим&#10;Насос и вентилятор по заданию.&#10;Нагрев разрешён при расходе Q &gt; 0." style="shape=rectangle;rounded=1;arcSize=20;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="248" y="745" width="410" height="87" />
+        </mxCell>
+        <mxCell id="stopped" value="IDLE  ·  Штатный останов&#10;D5, D9, D10 = LOW" style="shape=rectangle;rounded=1;arcSize=20;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="290" y="952" width="326" height="68" />
+        </mxCell>
+        <mxCell id="guards" value="Любой из зондов показал ≥ 50 °C или неисправен.&#10;&#10;При нулевом расходе нагрев выключается сразу.&#10;В рабочем режиме: 2 с без расхода при задании&#10;насоса или нагрева выше нуля — аварийный останов." style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#1C3442;align=left;verticalAlign=middle;spacing=0;spacingLeft=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="830" y="166" width="520" height="205" />
+        </mxCell>
+        <mxCell id="fault" value="FAULT  ·  Аварийный останов&#10;Отключить ШИМ. Установить&#10;D5, D9 и D10 в LOW." style="shape=rectangle;rounded=1;arcSize=20;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=19;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="900" y="549" width="380" height="104" />
+        </mxCell>
+        <mxCell id="repair" value="Устранить причину аварии.&#10;Проверить показания обоих зондов." style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#465F70;fillColor=#FFFFFF;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="900" y="706" width="380" height="76" />
+        </mxCell>
+        <mxCell id="clear" value="Оба зонда исправны&#10;и обе температуры&#10;ниже 50 °C?" style="shape=rhombus;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#18746F;fillColor=#EDF7F5;fontFamily=Arial;fontSize=17;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="870" y="833" width="440" height="144" />
+        </mxCell>
+        <mxCell id="hold" value="Блокировка FAULT&#10;сохраняется" style="shape=rectangle;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="646" y="962" width="192" height="60" />
+        </mxCell>
+        <mxCell id="ready" value="IDLE  ·  Блокировка снята&#10;Для нового пуска нужен START" style="shape=rectangle;rounded=1;arcSize=20;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=#234358;fillColor=#EFF5F8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="900" y="1033" width="380" height="77" />
+        </mxCell>
+        <mxCell id="start" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="idle" target="sane">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="start-lab" value="START" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#465F70;fontFamily=Arial;fontSize=15;" vertex="1" connectable="0" parent="start">
+          <mxGeometry as="geometry" x="0" y="0" relative="1">
+            <mxPoint as="offset" x="38.0000" y="-0.5000" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="not-ready" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="sane" target="refuse">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="not-ready-lab" value="Нет" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#9C5C20;fontFamily=Arial;fontSize=15;" vertex="1" connectable="0" parent="not-ready">
+          <mxGeometry as="geometry" x="0" y="0" relative="1">
+            <mxPoint as="offset" x="-1.0000" y="-14.0000" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="check-pulses" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="activate" target="pulses">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="stop-note" value="STOP доступна также&#10;во время пуска." style="text;whiteSpace=wrap;html=0;shadow=0;strokeWidth=1.6;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#465F70;align=left;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="42" y="954" width="224" height="68" />
+        </mxCell>
+        <mxCell id="trip-other" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="guards" target="fault">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="trip-other-lab" value="Любое из условий" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#9C5C20;fontFamily=Arial;fontSize=15;" vertex="1" connectable="0" parent="trip-other">
+          <mxGeometry as="geometry" x="0" y="0" relative="1">
+            <mxPoint as="offset" x="80.0000" y="2.0000" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="operator" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="fault" target="repair">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="confirm-clear" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="repair" target="clear">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="confirm-clear-lab" value="CLEAR" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#465F70;fontFamily=Arial;fontSize=15;" vertex="1" connectable="0" parent="confirm-clear">
+          <mxGeometry as="geometry" x="0" y="0" relative="1">
+            <mxPoint as="offset" x="37.0000" y="-0.5000" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="clear-ok" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="clear" target="ready">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="clear-ok-lab" value="Да" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#18746F;fontFamily=Arial;fontSize=15;" vertex="1" connectable="0" parent="clear-ok">
+          <mxGeometry as="geometry" x="0" y="0" relative="1">
+            <mxPoint as="offset" x="22.0000" y="-1.0000" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="clear-denied" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="clear" target="hold">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="742" y="905" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="clear-denied-lab" value="Нет" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#FFFFFF;fontColor=#9C5C20;fontFamily=Arial;fontSize=15;" vertex="1" connectable="0" parent="clear-denied">
+          <mxGeometry as="geometry" x="0" y="0" relative="1">
+            <mxPoint as="offset" x="34.5000" y="-15.0000" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="temp-pass" edge="1" parent="1" source="sane" target="activate" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="temp-pass-lab" vertex="1" parent="temp-pass" value="Да" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;labelBackgroundColor=#FFFFFF;fontColor=#18746F;fontFamily=Arial;fontSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="23.0" y="-0.5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flow-proven" edge="1" parent="1" source="pulses" target="running" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#18746F;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="flow-proven-lab" vertex="1" parent="flow-proven" value="Да" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;labelBackgroundColor=#FFFFFF;fontColor=#18746F;fontFamily=Arial;fontSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="24.0" y="0.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flow-fail" edge="1" parent="1" source="pulses" target="fault" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="flow-fail-lab" vertex="1" parent="flow-fail" value="Нет · 3 с истекли" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;labelBackgroundColor=#FFFFFF;fontColor=#9C5C20;fontFamily=Arial;fontSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="-1.0" y="-20.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="command-stop" edge="1" parent="1" source="running" target="stopped" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#465F70;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" value="">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="command-stop-lab" vertex="1" parent="command-stop" value="STOP" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;labelBackgroundColor=#FFFFFF;fontColor=#465F70;fontFamily=Arial;fontSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="32.0" y="4.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="limits" vertex="1" parent="1" value="При сигнале 0 В (LOW) исправный ключ выключает нагрузку.&#10;Блоки питания остаются под напряжением." style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=16;fontStyle=0;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+          <mxGeometry as="geometry" x="53" y="1060" width="598" height="67" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

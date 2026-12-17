@@ -7,7 +7,8 @@
 //!
 //! Demo commands:  PING STATUS START STOP CLEAR HELP
 //!                 SET HEAT|PUMP|FAN <0..=100>
-//! Test commands:  READ SCAN TELEMETRY ON|OFF RUNEN ON|OFF TEST OFF
+//!                 SET TEMP <degrees[.tenths]|OFF>
+//! Test commands:  READ SCAN TELEMETRY ON|OFF TEST OFF
 //!                 TEST PUMP|FAN <0..=255> <seconds>
 //!                 TEST HEAT <0..=255> <seconds>   (binaries enforce limits)
 
@@ -26,7 +27,8 @@ pub enum Command {
     Scan,
     Reset,
     Telemetry(bool),
-    RunEn(bool),
+    /// Target in milli-degrees C, or None for manual mode with heat off.
+    SetTemp(Option<i32>),
     TestPump(u8, u32),
     TestFan(u8, u32),
     TestHeat(u8, u32),
@@ -125,6 +127,18 @@ fn parse_percent(token: &[u8]) -> Option<u8> {
     Some(v as u8)
 }
 
+/// Fixed point only. Accept 35, 35.5 or 35,5 without truncating extra digits.
+fn parse_degrees(token: &[u8]) -> Option<i32> {
+    let (whole, tenth) = match token {
+        [digits @ .., b'.' | b',', c] if c.is_ascii_digit() => (digits, c - b'0'),
+        _ => (token, 0),
+    };
+    if whole.len() > 2 {
+        return None;
+    }
+    Some(parse_u32(whole)? as i32 * 1000 + tenth as i32 * 100)
+}
+
 /// Parse a complete line into a `Command`. Total function: any input maps
 /// to some variant, never panics.
 pub fn parse(line: &[u8]) -> Command {
@@ -133,6 +147,11 @@ pub fn parse(line: &[u8]) -> Command {
         return Command::Unknown;
     };
 
+    // Never start, clear a fault or accept an incomplete setting from a
+    // longer line. A stop request always takes precedence.
+    if (eq_ci(first, b"START") || eq_ci(first, b"CLEAR")) && next_token(line, &mut pos).is_some() {
+        return Command::ParseError;
+    }
     if eq_ci(first, b"PING") {
         Command::Ping
     } else if eq_ci(first, b"STATUS") {
@@ -159,12 +178,6 @@ pub fn parse(line: &[u8]) -> Command {
             Some(t) if eq_ci(t, b"OFF") => Command::Telemetry(false),
             _ => Command::ParseError,
         }
-    } else if eq_ci(first, b"RUNEN") {
-        match next_token(line, &mut pos) {
-            Some(t) if eq_ci(t, b"ON") => Command::RunEn(true),
-            Some(t) if eq_ci(t, b"OFF") => Command::RunEn(false),
-            _ => Command::ParseError,
-        }
     } else if eq_ci(first, b"SET") {
         let Some(what) = next_token(line, &mut pos) else {
             return Command::ParseError;
@@ -172,6 +185,18 @@ pub fn parse(line: &[u8]) -> Command {
         let Some(val) = next_token(line, &mut pos) else {
             return Command::ParseError;
         };
+        if next_token(line, &mut pos).is_some() {
+            return Command::ParseError;
+        }
+        if eq_ci(what, b"TEMP") {
+            return if eq_ci(val, b"OFF") {
+                Command::SetTemp(None)
+            } else if let Some(mc) = parse_degrees(val) {
+                Command::SetTemp(Some(mc))
+            } else {
+                Command::ParseError
+            };
+        }
         let Some(pct) = parse_percent(val) else {
             return Command::ParseError;
         };
@@ -199,7 +224,7 @@ pub fn parse(line: &[u8]) -> Command {
         let (Some(duty), Some(secs)) = (parse_u32(duty_tok), parse_u32(secs_tok)) else {
             return Command::ParseError;
         };
-        if duty > 255 {
+        if duty > 255 || next_token(line, &mut pos).is_some() {
             return Command::ParseError;
         }
         if eq_ci(what, b"PUMP") {

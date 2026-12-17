@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "filename": "thermal-loop-mos.kicad_pro",
+    "version": 1
+  },
+  "libraries": {
+    "pinned_symbol_libs": [
+      "ThermalStand"
+    ],
+    "pinned_footprint_libs": []
+  },
+  "sheets": [
+    [
+      "a08f2a94-6769-522c-a44e-72befecb9843",
+      "Root"
+    ]
+  ]
+}

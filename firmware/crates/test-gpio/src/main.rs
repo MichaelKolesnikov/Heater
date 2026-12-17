@@ -1,12 +1,5 @@
-//! `test-gpio` - bench test for the contactor GPIO pair: D7 `K1_FB`
-//! input (INPUT_PULLUP; LOW = K1 aux contact closed) and D8 `RUN_EN`
-//! output (K1 coil driver enable, via R3/Q1 in hardware; R4 pulls the
-//! gate down when the pin is not driven).
-//!
-//! `RUNEN ON` energises the K1 coil, which powers all three load
-//! branches - treat it like the real thing. It auto-offs after 30 s.
-//! Commands: PING HELP READ RUNEN ON|OFF. Prints state every second.
-
+//! Passive startup check. Drive all three MOS inputs LOW for a meter check.
+//! READ reports MCU output latches only. It cannot verify current in a load.
 #![no_std]
 #![no_main]
 #![feature(abi_avr_interrupt)]
@@ -19,8 +12,6 @@ use crate::protocol::{Command, LineReader};
 mod protocol;
 mod time;
 
-const RUNEN_AUTO_OFF_MS: u32 = 30_000;
-
 #[avr_device::interrupt(atmega328p)]
 fn TIMER0_COMPA() {
     time::on_tick();
@@ -32,9 +23,12 @@ fn main() -> ! {
     let pins = arduino_hal::pins!(dp);
     let mut serial = arduino_hal::default_serial!(dp, pins, 57600);
 
-    let k1_fb = pins.d7.into_pull_up_input();
-    let mut run_en = pins.d8.into_output();
-    run_en.set_low();
+    let mut heater = pins.d5.into_output();
+    let mut pump = pins.d9.into_output();
+    let mut fan = pins.d10.into_output();
+    heater.set_low();
+    pump.set_low();
+    fan.set_low();
     let mut led = pins.d13.into_output();
     led.set_low();
 
@@ -42,72 +36,40 @@ fn main() -> ! {
     unsafe { avr_device::interrupt::enable() };
 
     let mut lines = LineReader::new();
-    let mut runen_until: Option<(u32, u32)> = None;
-    let mut next_print = 0u32;
-
+    let mut next_print = 0;
     let _ = ufmt::uwriteln!(
-        serial,
-        "test-gpio ready. D7=K1_FB in, D8=RUN_EN out. PING/HELP/READ/RUNEN ON|OFF.\r"
+        &mut serial,
+        "test-gpio MOS: D5 D9 D10 held LOW. PING HELP READ"
     );
-    let _ = ufmt::uwriteln!(
-        serial,
-        "WARNING: RUNEN ON energises K1 coil (all load branches powered), auto-off 30 s.\r"
-    );
-
     loop {
         let now = time::millis();
-
+        let mut read = time::reached(now, next_print);
         if let Ok(byte) = serial.read()
             && let Some(line) = lines.push(byte)
         {
             match protocol::parse(line) {
                 Command::Ping => {
-                    let _ = ufmt::uwriteln!(serial, "PONG");
+                    let _ = ufmt::uwriteln!(&mut serial, "PONG");
                 }
                 Command::Help => {
-                    let _ = ufmt::uwriteln!(serial, "PING | READ | RUNEN ON (30 s) | RUNEN OFF");
+                    let _ = ufmt::uwriteln!(&mut serial, "PING HELP READ");
                 }
-                Command::Read => {
-                    let _ = ufmt::uwriteln!(
-                        serial,
-                        "GPIO k1fb_low={} runen={}",
-                        k1_fb.is_low() as u8,
-                        run_en.is_set_high() as u8
-                    );
-                }
-                Command::RunEn(true) => {
-                    run_en.set_high();
-                    runen_until = Some((now, RUNEN_AUTO_OFF_MS));
-                    let _ = ufmt::uwriteln!(serial, "OK RUNEN ON (auto-off 30 s)");
-                }
-                Command::RunEn(false) => {
-                    run_en.set_low();
-                    runen_until = None;
-                    let _ = ufmt::uwriteln!(serial, "OK RUNEN OFF");
-                }
+                Command::Read => read = true,
                 _ => {
-                    let _ = ufmt::uwriteln!(serial, "ERR UNKNOWN (HELP)");
+                    let _ = ufmt::uwriteln!(&mut serial, "ERR UNKNOWN");
                 }
             }
         }
-
-        if let Some((started, dur)) = runen_until
-            && time::elapsed_ms(now, started) >= dur
-        {
-            run_en.set_low();
-            runen_until = None;
-            let _ = ufmt::uwriteln!(serial, "RUNEN_AUTO_OFF");
-        }
-
-        if time::reached(now, next_print) {
+        if read {
             led.toggle();
             let _ = ufmt::uwriteln!(
-                serial,
-                "GPIO k1fb_low={} runen={}",
-                k1_fb.is_low() as u8,
-                run_en.is_set_high() as u8
+                &mut serial,
+                "GPIO D5={} D9={} D10={}",
+                heater.is_set_high() as u8,
+                pump.is_set_high() as u8,
+                fan.is_set_high() as u8
             );
-            next_print = now + 1000;
+            next_print = now.wrapping_add(1000);
         }
     }
 }

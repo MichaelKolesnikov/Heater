@@ -7,7 +7,6 @@ pub enum Command {
     Ping,
     Help,
     Read,
-    RunEn(bool),
     Unknown,
 }
 
@@ -56,38 +55,14 @@ fn eq_ci(a: &[u8], b: &[u8]) -> bool {
             .all(|(x, y)| x.eq_ignore_ascii_case(y))
 }
 
-/// Space-separated tokens of the line, in order (at most 2 are needed here).
-fn tokens(line: &[u8]) -> [&[u8]; 2] {
-    let mut out: [&[u8]; 2] = [b"", b""];
-    let mut pos = 0;
-    for slot in out.iter_mut() {
-        while pos < line.len() && line[pos] == b' ' {
-            pos += 1;
-        }
-        let start = pos;
-        while pos < line.len() && line[pos] != b' ' {
-            pos += 1;
-        }
-        *slot = &line[start..pos];
-        if pos >= line.len() {
-            break;
-        }
-    }
-    out
-}
-
 pub fn parse(line: &[u8]) -> Command {
-    let [first, second] = tokens(line);
-    if eq_ci(first, b"PING") {
+    let line = line.trim_ascii();
+    if eq_ci(line, b"PING") {
         Command::Ping
-    } else if eq_ci(first, b"HELP") {
+    } else if eq_ci(line, b"HELP") {
         Command::Help
-    } else if eq_ci(first, b"READ") {
+    } else if eq_ci(line, b"READ") {
         Command::Read
-    } else if eq_ci(first, b"RUNEN") && eq_ci(second, b"ON") {
-        Command::RunEn(true)
-    } else if eq_ci(first, b"RUNEN") && eq_ci(second, b"OFF") {
-        Command::RunEn(false)
     } else {
         Command::Unknown
     }

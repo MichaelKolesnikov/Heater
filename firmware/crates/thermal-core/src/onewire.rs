@@ -4,9 +4,9 @@
 //! pulls the bus; "release" lets the external 4.7 kOhm pull-up (R1) take
 //! it high. Both DS18B20 probes are 3-pin powered from +5 V, so no parasite
 //! power timing is needed. All timing is in microseconds from the 16 MHz
-//! clock; interrupts are not masked during slots (the only ISR source that
-//! matters here is INT0/flow, whose handler is a few cycles).
+//! clock. Only the time-critical part of each slot masks interrupts.
 
+use arduino_hal::avr_device::interrupt;
 use arduino_hal::port::{Pin, PinOps, mode};
 
 /// Dallas/Maxim CRC-8 (reflected polynomial 0x8C) over `data`.
@@ -74,31 +74,36 @@ impl<PIN: PinOps> OneWire<PIN> {
     pub fn reset(&mut self) -> bool {
         self.drive_low();
         arduino_hal::delay_us(480);
-        self.release();
-        arduino_hal::delay_us(70);
-        let present = !self.read_line();
+        let present = interrupt::free(|_| {
+            self.release();
+            arduino_hal::delay_us(70);
+            !self.read_line()
+        });
         arduino_hal::delay_us(410);
         present
     }
 
     pub fn write_bit(&mut self, bit: bool) {
-        self.drive_low();
-        if bit {
-            arduino_hal::delay_us(6);
+        interrupt::free(|_| {
+            self.drive_low();
+            if bit {
+                arduino_hal::delay_us(6);
+            } else {
+                arduino_hal::delay_us(60);
+            }
             self.release();
-        } else {
-            arduino_hal::delay_us(60);
-            self.release();
-        }
+        });
         arduino_hal::delay_us(64);
     }
 
     pub fn read_bit(&mut self) -> bool {
-        self.drive_low();
-        arduino_hal::delay_us(6);
-        self.release();
-        arduino_hal::delay_us(9);
-        let bit = self.read_line();
+        let bit = interrupt::free(|_| {
+            self.drive_low();
+            arduino_hal::delay_us(6);
+            self.release();
+            arduino_hal::delay_us(9);
+            self.read_line()
+        });
         arduino_hal::delay_us(55);
         bit
     }

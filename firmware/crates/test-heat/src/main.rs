@@ -1,35 +1,25 @@
-//! `test-heat` - bench test for the heater command output on D5 only.
-//! The level is time-proportioned over a 100 ms burst frame (whole mains
-//! cycles, for a zero-cross SSR; see HEAT_BURST_FRAME_MS in thermal-core
-//! config.rs). Tests are hard-limited (duty <= 128/255, <= 5 s) until the
-//! real heater/regulator hardware is confirmed.
-//!
-//! This firmware does not drive RUN_EN/D8, so the K1-powered heater
-//! branch stays unpowered - the D5 *signal* is what is being tested.
-//! For a powered heater test use `uno-test` (RUNEN + TEST HEAT together).
-
+//! D5 signal check with the heating element physically disconnected.
+//! A powered MOS module switches on immediately. No probe or flow checks here.
 #![no_std]
 #![no_main]
 #![feature(abi_avr_interrupt)]
 
 use arduino_hal::prelude::*;
+use arduino_hal::simple_pwm::*;
 use panic_halt as _;
 
 use crate::protocol::{Command, LineReader};
 use crate::timed::TimedDuty;
 
 mod protocol;
-/// Local copy (keep in sync with thermal-core config.rs): burst frame.
 mod time;
 mod timed;
-
-const HEAT_BURST_FRAME_MS: u32 = 100;
 
 const HEAT_TEST_MAX_DUTY: u8 = 128;
 const HEAT_TEST_MAX_SECS: u32 = 5;
 
 #[avr_device::interrupt(atmega328p)]
-fn TIMER0_COMPA() {
+fn TIMER2_COMPA() {
     time::on_tick();
 }
 
@@ -39,12 +29,15 @@ fn main() -> ! {
     let pins = arduino_hal::pins!(dp);
     let mut serial = arduino_hal::default_serial!(dp, pins, 57600);
 
-    let mut heat = pins.d5.into_output();
-    heat.set_low();
+    let _pump = pins.d9.into_output();
+    let _fan = pins.d10.into_output();
+    let timer0 = Timer0Pwm::new(dp.TC0, Prescaler::Prescale64);
+    let mut heat = pins.d5.into_output().into_pwm(&timer0);
+    heat.disable();
     let mut led = pins.d13.into_output();
     led.set_low();
 
-    time::init(dp.TC0);
+    time::init(dp.TC2);
     unsafe { avr_device::interrupt::enable() };
 
     let mut lines = LineReader::new();
@@ -53,7 +46,7 @@ fn main() -> ! {
 
     let _ = ufmt::uwriteln!(
         serial,
-        "test-heat ready. D5 burst signal only (RUN_EN not driven).\r"
+        "test-heat ready. D5 PWM. DISCONNECT HEATER. No flow or temperature protection.\r"
     );
     let _ = ufmt::uwriteln!(
         serial,
@@ -80,11 +73,10 @@ fn main() -> ! {
                     let duty = test.current_duty(now);
                     let _ = ufmt::uwriteln!(
                         serial,
-                        "HEAT duty={} pct={} left_ms={} pin_high={}",
+                        "HEAT duty={} pct={} left_ms={}",
                         duty,
                         duty as u32 * 100 / 255,
-                        test.remaining_ms(now),
-                        heat.is_set_high() as u8
+                        test.remaining_ms(now)
                     );
                 }
                 Command::TestHeat(duty, secs) => {
@@ -97,7 +89,7 @@ fn main() -> ! {
                 }
                 Command::TestOff => {
                     test.stop();
-                    heat.set_low();
+                    heat.disable();
                     let _ = ufmt::uwriteln!(serial, "OK TEST OFF");
                 }
                 _ => {
@@ -108,20 +100,21 @@ fn main() -> ! {
 
         if test.expired(now) {
             test.stop();
-            heat.set_low();
+            heat.disable();
             let _ = ufmt::uwriteln!(serial, "TEST_EXPIRED HEAT");
         }
 
-        let heat_pct = test.current_duty(now) as u32 * 100 / 255;
-        if heat_pct > 0 && (now % HEAT_BURST_FRAME_MS) < heat_pct {
-            heat.set_high();
+        let duty = test.current_duty(now);
+        if duty == 0 {
+            heat.disable();
         } else {
-            heat.set_low();
+            heat.set_duty(duty);
+            heat.enable();
         }
 
         if time::reached(now, next_blink) {
             led.toggle();
-            next_blink = now + 1000;
+            next_blink = now.wrapping_add(1000);
         }
     }
 }

@@ -50,6 +50,15 @@ run bin="uno-demo":
 size: release
     avr-size "{{elf}}" "{{elf_demo}}" "{{elf_test}}"
 
+# Export the two Arduino Uno images without touching EEPROM.
+hex: release
+    avr-objcopy -O ihex -R .eeprom "{{elf_demo}}" "{{firmware_dir}}/target/avr-none/release/uno-demo.hex"
+    avr-objcopy -O ihex -R .eeprom "{{elf_test}}" "{{firmware_dir}}/target/avr-none/release/uno-test.hex"
+
+# Stay in the repo root so the AVR target in firmware/.cargo does not apply.
+test-host:
+    cargo test --locked --manifest-path "{{manifest}}" -p thermal-core
+
 # Remove firmware build artifacts (firmware/target/)
 clean:
     cd "{{firmware_dir}}" && cargo clean --manifest-path "{{manifest}}"

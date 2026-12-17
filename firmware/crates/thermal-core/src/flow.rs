@@ -5,29 +5,35 @@
 //! so reads/snapshots are safe from main-line code without atomics games.
 
 use crate::config::FLOW_PULSES_PER_LITRE;
-use arduino_hal::avr_device::interrupt;
-use core::cell::Cell;
+#[cfg(target_arch = "avr")]
+pub use counter::*;
 
-static PULSES: interrupt::Mutex<Cell<u32>> = interrupt::Mutex::new(Cell::new(0));
+#[cfg(target_arch = "avr")]
+mod counter {
+    use arduino_hal::avr_device::interrupt;
+    use core::cell::Cell;
 
-/// Called from the INT0 interrupt handler (falling edge from the sensor).
-pub fn inc() {
-    interrupt::free(|cs| {
-        let cell = PULSES.borrow(cs);
-        cell.set(cell.get().wrapping_add(1));
-    });
-}
+    static PULSES: interrupt::Mutex<Cell<u32>> = interrupt::Mutex::new(Cell::new(0));
 
-/// Total pulses since boot (wraps at 2^32).
-pub fn count() -> u32 {
-    interrupt::free(|cs| PULSES.borrow(cs).get())
-}
+    /// Called from the INT0 interrupt handler (falling edge from the sensor).
+    pub fn inc() {
+        interrupt::free(|cs| {
+            let cell = PULSES.borrow(cs);
+            cell.set(cell.get().wrapping_add(1));
+        });
+    }
 
-/// Reset the pulse counter to zero (bench convenience).
-pub fn reset() {
-    interrupt::free(|cs| {
-        PULSES.borrow(cs).set(0);
-    });
+    /// Total pulses since boot (wraps at 2^32).
+    pub fn count() -> u32 {
+        interrupt::free(|cs| PULSES.borrow(cs).get())
+    }
+
+    /// Reset the pulse counter to zero (bench convenience).
+    pub fn reset() {
+        interrupt::free(|cs| {
+            PULSES.borrow(cs).set(0);
+        });
+    }
 }
 
 /// Frequency in Hz x10 from a pulse delta over an elapsed window.

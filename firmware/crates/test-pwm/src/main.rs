@@ -3,11 +3,7 @@
 //! switches itself off at expiry. Commands: PING HELP STATUS,
 //! TEST PUMP|FAN <0..255> <1..30 s>, TEST OFF.
 //!
-//! Note: this firmware does not drive RUN_EN/D8, so with only this
-//! firmware flashed the K1-powered load branches stay unpowered - the
-//! D9/D10 *signals* are what is being tested (scope/meter). For powered
-//! actuator tests use `uno-test` (RUNEN + TEST in one firmware).
-
+//! Disconnect the loads before measuring signals. The modules act directly.
 #![no_std]
 #![no_main]
 #![feature(abi_avr_interrupt)]
@@ -49,13 +45,12 @@ fn main() -> ! {
     let pins = arduino_hal::pins!(dp);
     let mut serial = arduino_hal::default_serial!(dp, pins, 57600);
 
+    let _heat = pins.d5.into_output();
     let timer1 = Timer1Pwm::new(dp.TC1, Prescaler::Prescale64);
     let mut pump_pin = pins.d9.into_output().into_pwm(&timer1);
     let mut fan_pin = pins.d10.into_output().into_pwm(&timer1);
-    pump_pin.set_duty(0);
-    fan_pin.set_duty(0);
-    pump_pin.enable();
-    fan_pin.enable();
+    pump_pin.disable();
+    fan_pin.disable();
     let mut led = pins.d13.into_output();
     led.set_low();
 
@@ -69,7 +64,7 @@ fn main() -> ! {
 
     let _ = ufmt::uwriteln!(
         serial,
-        "test-pwm ready. D9=PUMP D10=FAN (signals only, RUN_EN not driven).\r"
+        "test-pwm ready. D9=PUMP D10=FAN DISCONNECT LOADS before testing.\r"
     );
     let _ = ufmt::uwriteln!(
         serial,
@@ -112,8 +107,8 @@ fn main() -> ! {
                 Command::TestOff => {
                     pump.stop();
                     fan.stop();
-                    pump_pin.set_duty(0);
-                    fan_pin.set_duty(0);
+                    pump_pin.disable();
+                    fan_pin.disable();
                     let _ = ufmt::uwriteln!(serial, "OK TEST OFF");
                 }
                 _ => {
@@ -124,20 +119,32 @@ fn main() -> ! {
 
         if pump.expired(now) {
             pump.stop();
-            pump_pin.set_duty(0);
+            pump_pin.disable();
             let _ = ufmt::uwriteln!(serial, "TEST_EXPIRED PUMP");
         }
         if fan.expired(now) {
             fan.stop();
-            fan_pin.set_duty(0);
+            fan_pin.disable();
             let _ = ufmt::uwriteln!(serial, "TEST_EXPIRED FAN");
         }
-        pump_pin.set_duty(pump.current_duty(now));
-        fan_pin.set_duty(fan.current_duty(now));
+        let duty = pump.current_duty(now);
+        if duty == 0 {
+            pump_pin.disable();
+        } else {
+            pump_pin.set_duty(duty);
+            pump_pin.enable();
+        }
+        let duty = fan.current_duty(now);
+        if duty == 0 {
+            fan_pin.disable();
+        } else {
+            fan_pin.set_duty(duty);
+            fan_pin.enable();
+        }
 
         if time::reached(now, next_blink) {
             led.toggle();
-            next_blink = now + 1000;
+            next_blink = now.wrapping_add(1000);
         }
     }
 }

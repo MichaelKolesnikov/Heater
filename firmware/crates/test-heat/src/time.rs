@@ -1,31 +1,23 @@
-//! Millisecond tick from Timer0 in CTC mode (prescaler 64, OCR0A = 249,
-//! i.e. exactly 1 ms at 16 MHz).
-//!
-//! Each binary owns the `TIMER0_COMPA` interrupt vector and forwards to
-//! [`on_tick`]. Timer0 is therefore *not* available for PWM; that is fine:
-//! D5 (heat) uses time-proportioned burst gating driven from `millis()`,
-//! and pump/fan PWM runs on Timer1.
-//!
-//! `millis()` wraps at 2^32 ms (~49 days). All elapsed-time math in this
-//! crate uses `wrapping_sub`, which is wrap-safe for intervals < 2^31 ms.
+//! 1 ms from Timer2 in CTC mode: 16 MHz / 64 / 250.
+//! Timer0 drives the D5 MOS input even while serial output is blocking.
 
 use arduino_hal::avr_device::interrupt;
-use arduino_hal::pac::TC0;
+use arduino_hal::pac::TC2;
 use core::cell::Cell;
 
 static MILLIS: interrupt::Mutex<Cell<u32>> = interrupt::Mutex::new(Cell::new(0));
 
-pub fn init(tc0: TC0) {
-    tc0.tccr0a().write(|w| w.wgm0().ctc());
-    tc0.ocr0a().write(|w| w.set(249));
-    tc0.tccr0b().write(|w| w.cs0().prescale_64());
-    tc0.timsk0().write(|w| w.ocie0a().set_bit());
+pub fn init(tc2: TC2) {
+    tc2.tccr2a().write(|w| w.wgm2().ctc());
+    tc2.ocr2a().write(|w| w.set(249));
+    tc2.tccr2b().write(|w| w.cs2().prescale_64());
+    tc2.timsk2().write(|w| w.ocie2a().set_bit());
     interrupt::free(|cs| {
         MILLIS.borrow(cs).set(0);
     });
 }
 
-/// Called from the TIMER0_COMPA interrupt handler.
+/// Called from the TIMER2_COMPA interrupt handler.
 pub fn on_tick() {
     interrupt::free(|cs| {
         let cell = MILLIS.borrow(cs);

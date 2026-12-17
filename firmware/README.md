@@ -1,130 +1,119 @@
-# Firmware — thermal stand (Arduino Uno / ATmega328P)
+# Тепловой стенд с тремя MOS-модулями
 
-Rust workspace (fenix nightly, `avr-none`, `arduino-hal`). See
-`../justfile` for build/flash commands (`just release`, `just run uno-demo`,
-`just run uno-test`, `just size`, …). Everything is run from the repo root
-inside `nix develop ./repo`.
+Плата Arduino Uno управляет нагревателем, насосом и вентилятором. У каждой нагрузки свой блок питания и свой электронный ключ. Контактор не используется. Компьютер задаёт температуру, а плата самостоятельно включает и выключает нагрев по **температуре на выходе из бака**.
 
-| Crate | What it is |
+- **`uno-demo.hex`** — основная прошивка для работы со стендом.
+- **`uno-test.hex`** — диагностика датчиков и кратковременные проверки отдельных выходов. Автоматического поддержания температуры в ней нет.
+
+## Перед первым запуском
+
+| Вывод Arduino Uno | Назначение |
 |---|---|
-| `uno-blink` | Builtin-LED blink smoke test (known-good reference build). |
-| `thermal-core` | Shared library: 1-Wire/DS18B20 bit-bang, pressure & flow scaling, millis tick, serial protocol parser, and the safety **supervisor** state machine. |
-| `uno-test` | **Bench/test firmware.** Sensors live; actuators only via explicit, self-timing-out test commands. Use this first on real hardware. |
-| `uno-demo` | **Demo firmware.** PC sets heater/pump/fan percentages and START/STOP; the supervisor owns RUN_EN and enforces the 50 °C / probe-failure / K1-feedback / flow safety rules. |
-| `test-pressure` | Smallest per-piece test: A0/A1 ADC counts/mV/(placeholder) kPa at 1 Hz. No outputs driven. |
-| `test-flow` | YF-S201 on D2/INT0: pulse total, Hz, L/min at 1 Hz; `RESET` zeroes the counter. |
-| `test-ds18b20` | 1-Wire scan + per-probe temperature (milli-°C/raw) for every DS18B20 on D4. |
-| `test-gpio` | K1 feedback level (D7) + manual RUN_EN (D8, 30 s auto-off). Energises K1 — treat with care. |
-| `test-pwm` | Pump/fan PWM signals (D9/D10), timed tests with auto-off. Signals only: does not drive RUN_EN. |
-| `test-heat` | Heater burst signal on D5, hard-limited (≤128/255, ≤5 s). Signal only: does not drive RUN_EN. |
+| D5 | Управляющий вход SIG модуля нагревателя |
+| D9 | Управляющий вход SIG модуля насоса |
+| D10 | Управляющий вход SIG модуля вентилятора |
+| D2 | Импульсы расходомера |
+| D4 | Общая линия данных двух датчиков температуры DS18B20 |
+| A0 и A1 | Датчики давления до и после насоса |
+| D7 и D8 | Не используются |
 
-The `test-*` crates each exercise one piece of hardware in isolation
-(flash with `just run test-pressure`, etc.); `uno-test` combines them all
-and is the one that can also power a load (RUNEN + TEST together). All
-dependency versions live in the workspace (virtual) manifest
-`firmware/Cargo.toml`; member crates only use `workspace = true`. The
-`test-*` crates have **no local dependencies** (only 3rd-party crates):
-the few `thermal-core` modules they need (`time`, `protocol`, `pressure`,
-`flow`, `onewire`, `ds18b20`, `timed`, and trimmed calibration constants)
-are copied into each test crate's `src/` — keep those copies in sync with
-`crates/thermal-core/src/` when fixing bugs there.
+Прошивка рассчитана на низковольтные нагрузки постоянного тока. Высокий уровень сигнала включает ключ. При нулевой команде прошивка отключает таймер от вывода и удерживает на нём низкий уровень. При ненулевой команде длительностью импульсов управляет аппаратный таймер. Частота составляет около 977 Гц.
 
-Serial console: **57600 baud** over USB (`just monitor`). Commands are
-ASCII lines (CR or LF), case-insensitive. Temperatures are reported in
-**milli-°C** (`25000` = 25.000 °C); `ERR` means the probe read failed.
+1. При отключённых силовых цепях проверьте, что ваши модули включаются высоким уровнем и остаются выключенными во время сброса платы. Проверьте подтяжку входов SIG к земле и совместимость модулей и нагрузок с импульсным управлением.
+2. Убедитесь, что предусмотрено независимое отключение нагревателя при перегреве. Команда `STOP` снимает управляющие сигналы. Блоки питания остаются под напряжением. Если силовой ключ замкнулся из-за неисправности, программа не сможет разомкнуть цепь.
+3. Проверьте, какому датчику соответствует каждое показание. При запуске `uno-demo` выводит адреса `OUT` и `IN`. По умолчанию первый найденный датчик считается выходным, второй — входным. При выключенных нагрузках согрейте рукой один датчик и проследите за изменением показаний. Если назначение неверно, закрепите адреса в настройках и пересоберите прошивку до включения нагревателя.
+4. Заполните контур, проверьте циркуляцию при отключённом нагреве. Контроллер видит импульсы расходомера. Минимальный расход, необходимый вашему нагревателю, нужно проверить отдельно.
 
-## uno-test commands
+## Как задать 35 °C с компьютера
 
-Outputs are OFF at boot. Nothing energises a load except `RUNEN`/`TEST`.
+Подключите плату по USB. В мониторе последовательного порта Arduino IDE выберите порт платы, скорость **57600 бод** и завершение строки переводом строки или возвратом каретки. Отправляйте каждую команду отдельно, дожидаясь ответа. Регистр букв не важен.
 
-```
-PING
-HELP
-READ                                   one sensor snapshot (also streamed 1/s)
-SCAN                                   enumerate DS18B20 ROM ids on D4
-TELEMETRY ON|OFF                       periodic SENS line (default ON)
-RUNEN ON|OFF                           D8 -> K1 coil driver (ON auto-offs after 30 s)
-TEST PUMP <0..255> <1..30 s>           timed PWM test on D9, auto-off at expiry
-TEST FAN  <0..255> <1..30 s>           timed PWM test on D10
-TEST HEAT <0..128> <1..5 s>            timed heater test on D5 (hard limits, see below)
-TEST OFF                               all test outputs off now
-STOPALL                                TEST OFF + RUNEN OFF
+1. Отправьте `PING` и дождитесь `PONG`. Запросите `STATUS`. Дождитесь чисел в полях `outlet_c` и `inlet_c` вместо `ERR`. После сброса плата находится в режиме ожидания (`IDLE`). Она читает датчики и принимает настройки, все три выхода выключены.
+2. Задайте цель и запустите циркуляцию с выключенным нагревом. Проценты ниже иллюстрируют команды. Для реального стенда выберите проверенные значения для своих нагрузок.
+
+```text
+SET HEAT 0
+SET PUMP 55
+SET FAN 30
+SET TEMP 35
+START
 ```
 
-`SENS` line fields: `tout_mc tin_mc p1_counts p1_mv p1_kpa_x10 p2_counts
-p2_mv p2_kpa_x10 dp_mv flow_pulses flow_hz_x10 flow_lmin_x100 k1fb_low
-runen`. Pressure/flow conversions use the placeholder calibrations in
-`crates/thermal-core/src/config.rs` — trust `*_counts`/`*_mv` until calibrated.
+3. В состоянии `STARTING_PUMP` включён только насос. Дождитесь `state=RUNNING`, убедитесь в устойчивом потоке жидкости и проверьте `mode=AUTO target_c=35.0`. Разрешите нагрев, например командой `SET HEAT 20`. При запросе тепла плата будет подавать сигнал на нагреватель в течение 20 % каждого периода. По умолчанию это значение равно нулю, и одна команда `SET TEMP` нагрев не включает.
+4. Следите за `outlet_c` и `heat_out`. При температуре **34,5 °C и ниже** контроллер включает нагрев на выбранном уровне. При **35,5 °C и выше** выключает. Между порогами он сохраняет прежнее состояние, чтобы нагреватель не переключался при каждом небольшом изменении показаний. При новом пуске или смене цели внутри этого интервала нагрев остаётся выключенным до достижения нижнего порога.
+5. Для смены цели во время работы отправьте, например, `SET TEMP 37,5`. Новый запуск не нужен. Перед завершением опыта отправьте `STOP` и убедитесь, что все три поля с окончанием `_out` равны нулю. Закрытие монитора порта не служит командой остановки.
 
-Bench notes:
+Разница в 0,5 °C с каждой стороны задаёт пороги переключения. Фактические колебания температуры зависят от тепловой инерции, расхода и мощности. Регулятор управляет только нагревом. Если жидкость теплее цели, она остывает с заданными пользователем настройками насоса и вентилятора.
 
-- The load branches are powered through contactor K1. A `TEST` command
-  alone only drives the control signal; add `RUNEN ON` first if you want
-  the real load to move (K1 then also powers the other branches'
-  drivers, with their commands at zero).
-- `TEST HEAT` refuses duty > 128/255 or duration > 5 s until the actual
-  heater/regulator hardware is confirmed. Heater output is
-  time-proportioned over a 100 ms burst frame (whole mains cycles),
-  suitable for a zero-cross SSR; see `HEAT_BURST_FRAME_MS` in `config.rs`.
-- Run `SCAN`, note both ROM ids, flash `uno-demo`, and pin
-  `OUTLET_ROM`/`INLET_ROM` in `crates/thermal-core/src/config.rs` accordingly
-  (default auto-assign: first found = outlet, second = inlet).
+## Команды основной прошивки
 
-## uno-demo commands
+| Команда | Действие |
+|---|---|
+| `SET TEMP 35.5` | Включает автоматический режим. Допустимо от 1,0 до 49,0 °C с шагом 0,1 °C. Разделитель — точка или запятая. |
+| `SET TEMP OFF` | Возвращает ручной режим, сбрасывает нагрев до нуля. Насос и вентилятор продолжают работу, если стенд запущен. |
+| `SET HEAT 20` | Целое число от 0 до 100 %. В автоматическом режиме задаёт уровень при включении нагрева, в ручном — постоянный уровень при наличии циркуляции. Ноль запрещает нагрев в обоих режимах. |
+| `SET PUMP 55` | Задаёт управление насосом от 0 до 100 %. Ноль останавливает все три выхода. |
+| `SET FAN 30` | Задаёт управление вентилятором от 0 до 100 %. |
+| `START` | Запускает насос из режима ожидания. Нужны ненулевое задание насоса, оба исправных датчика и температуры ниже 50 °C. |
+| `STOP` | Выключает все выходы, сохраняет настройки до сброса платы. Не снимает аварийную блокировку. |
+| `CLEAR` | Снимает блокировку при двух исправных датчиках и температурах ниже 50 °C. Повторный запуск требует отдельной команды `START`. |
+| `PING`, `HELP`, `STATUS` | Проверяют связь, выводят справку и текущее состояние соответственно. |
 
-```
-PING
-STATUS                                 one TLM line now
-START                                  needs both probes healthy and < 50 °C
-STOP
-CLEAR                                  unlatch a fault (healthy & < 50 °C required)
-SET HEAT <0..100>
-SET PUMP <0..100>
-SET FAN  <0..100>
-HELP
+### Как читать показания
+
+Раз в секунду и в ответ на `STATUS` плата присылает строку измерений с префиксом `TLM`. Пример части строки при включённом нагреве
+
+```text
+TLM state=RUNNING fault=NONE mode=AUTO target_c=35.0 outlet_c=34.250 inlet_c=32.000
 ```
 
-Behaviour (enforced by `crates/thermal-core/src/supervisor.rs`):
+- `state` — состояние стенда, `fault` — причина остановки или `NONE` при её отсутствии. `mode` показывает ручное (`MANUAL`) или автоматическое (`AUTO`) управление нагревателем.
+- `target_c` — цель в градусах Цельсия или `OFF`. `outlet_c` и `inlet_c` — температуры на выходе и входе в градусах Цельсия. `tout_mc` и `tin_mc` дублируют их в тысячных долях градуса для программ на компьютере.
+- `heat_sp`, `pump_sp`, `fan_sp` — заданные проценты. `heat_out`, `pump_out`, `fan_out` — текущие команды на выходах. Стенд не измеряет ток нагрузки. Например, `heat_sp=20 heat_out=0` при 36 °C и цели 35 °C означает, что регулятор выключил нагрев.
+- `flow_pulses` — накопленное число импульсов. `flow_lmin_x100=250` означает расчётный расход 2,50 литра в минуту. `p1_mv` и `p2_mv` — напряжения датчиков давления в милливольтах, `dp_mv` — разность второго и первого показаний.
 
-- Start: `RUN_EN` high → K1 feedback (D7 LOW) must confirm within 500 ms →
-  pump at setpoint → flow pulses must prove within 3 s → Running.
-- Heat output is non-zero only in Running **and** while flow reads > 0.
-- Trips (RUN_EN dropped, fault latched, outputs off): either probe
-  ≥ 50 °C, any probe failure, K1 feedback lost > 150 ms while running,
-  flow not proven in 3 s after pump-on, flow lost > 2 s with pump/heat
-  demanded. Motor/fan/heat setpoints are percent (heat is burst-gated,
-  pump/fan are Timer1 PWM on D9/D10).
-- Restart: `CLEAR` (only when both probes healthy and < 50 °C) then a
-  fresh `START`. No auto-restart. The tank thermostat S1 in the K1 coil
-  circuit is the independent hardware 50 °C backstop.
-- `TLM` telemetry every 1 s: state, fault, temperatures, pressures
-  (counts/mV/kPa×10, Δp in mV), flow (Hz×10, L/min×100, total pulses),
-  K1 feedback, RUN_EN, and setpoint/output percentages.
+## Защита и повторный пуск
 
-## Calibrations still to fill in (`crates/thermal-core/src/config.rs`)
+| Событие | Действие контроллера |
+|---|---|
+| После пуска нет нового импульса расходомера в течение 3 секунд | Выключает выходы и фиксирует `FLOW_NOT_PROVEN`. Импульсы до пуска не учитываются. |
+| Во время работы нет импульсов за очередной интервал измерения около 250 миллисекунд | Сразу выключает нагрев. Если нулевой расход сохраняется 2 секунды, выключает все выходы и фиксирует `FLOW_LOST`. |
+| Любой датчик показывает 50 °C или выше во время пуска или работы | Выключает все выходы и фиксирует `OVER_TEMP`. |
+| Невозможно получить корректное показание хотя бы одного датчика температуры | Блокирует пуск. При пуске или работе выключает все выходы и фиксирует `SENSOR_FAULT`. |
+| Ошибка приёма данных последовательного порта или переполнение входного буфера | Останавливает выходы и сообщает `ERR RX STOP`. |
 
-All marked UNVERIFIED in the source; replace with bench/datasheet values:
+При `state=FAULT` устраните причину, проверьте показания и отправьте `CLEAR`. Затем проверьте сохранённые настройки и запустите стенд заново. После сброса платы выбран ручной режим, все задания равны нулю. Сторожевой таймер перезапускает контроллер при зависании основной программы.
 
-- `P1_CAL` / `P2_CAL` — pressure sensor ranges over their 0.5–4.5 V output
-  (p1 must cover suction vacuum). Raw mV is always reported alongside.
-- `FLOW_PULSES_PER_LITRE` — nominal 450 for YF-S201; measure per sensor.
-- `OUTLET_ROM` / `INLET_ROM` — from `uno-test` SCAN on the real stand.
-- Heater driver type: if the fitted regulator is a DC MOSFET that wants
-  smooth PWM instead of burst/whole-cycle control, revisit the D5 output
-  stage (currently a plain GPIO gated by `millis()`; Timer0 is taken by
-  the 1 ms tick in both firmwares).
+## Диагностика
 
-## Validation status
+В `uno-test` команды проверки напрямую управляют ключами. `READ` запрашивает показания, `SCAN` перечисляет адреса датчиков при остановленных тестах. `TELEMETRY ON` и `TELEMETRY OFF` включают и отключают периодическую выдачу показаний. В строке `SENS` значение `tout_mc=25000` соответствует температуре на выходе 25 °C.
 
-- `cargo build --release`, `clippy -D warnings`, `cargo fmt --check` clean;
-  sizes (text): uno-blink 262 B, uno-demo ≈ 20.8 KB, uno-test ≈ 20.7 KB,
-  test-ds18b20 ≈ 8.5 KB, test-flow ≈ 7.0 KB, test-pwm ≈ 5.9 KB,
-  test-pressure ≈ 4.7 KB, test-heat ≈ 5.3 KB, test-gpio ≈ 2.4 KB
-  (ATmega328P flash 32 KB).
-- Supervisor + protocol logic host-tested (start refusal, start sequence,
-  heat gating on flow, over-temp latch/CLEAR rules, K1 timeout/feedback
-  loss, parser edge cases).
-- simavr: both firmwares boot and stream telemetry; simavr's standalone
-  build does not feed stdin to the emulated UART, so command RX was not
-  exercised there. No physical board was attached during development —
-  first bench run should be `uno-test` (sensors first, outputs off).
+Команды `TEST PUMP` и `TEST FAN` принимают уровень от 0 до 255 и длительность от 1 до 30 секунд. В отличие от основной прошивки, здесь используется шкала таймера. Для `TEST HEAT` пределы составляют от 0 до 128 и от 1 до 5 секунд. Нагрев возможен только во время теста насоса при подтверждённом расходе. Он прекращается при исчезновении расхода или завершении теста насоса. `STOP`, `TEST OFF` и `STOPALL` завершают все тесты.
+
+Отдельные сборки `test-flow`, `test-pressure` и `test-ds18b20` проверяют датчики. `test-gpio` удерживает три выхода в низком уровне. **`test-heat` и `test-pwm` предназначены только для измерения управляющих сигналов при отключённых силовых цепях.** В них нет полного набора защит основной прошивки.
+
+## Настройка и сборка
+
+В [config.rs](crates/thermal-core/src/config.rs) задаются адреса выходного и входного датчиков (`OUTLET_ROM`, `INLET_ROM`), параметры датчиков давления (`P1_CAL`, `P2_CAL`) и число импульсов расходомера на литр (`FLOW_PULSES_PER_LITRE`). Для закрепления адреса замените `None` на `Some(RomId([…]))` с восемью байтами адреса в порядке вывода `SCAN`. Коэффициент 450 импульсов на литр и диапазоны давления предварительные. Для количественных измерений откалибруйте их на стенде.
+
+Команды из корня проекта в подготовленном окружении разработки
+
+```sh
+just test-host
+just hex
+just size
+```
+
+`just hex` собирает файлы для записи в `firmware/target/avr-none/release/`. Для записи через ravedude подключите плату с отключёнными силовыми цепями и запустите `just run uno-test` или `just run uno-demo`. Для монитора порта в Linux используйте `just monitor /dev/ttyACM0 57600`, указав свой порт.
+
+Для сборки без Just нужны Rust nightly с компонентом `rust-src` и утилиты AVR в пути поиска. В Windows эту версию проверяли с `nightly-2026-11-01`. Из корня репозитория выполните
+
+```powershell
+cargo +stable test --locked --manifest-path firmware/Cargo.toml -p thermal-core
+Set-Location firmware
+cargo +nightly-2026-11-01 build --locked --release --workspace
+avr-objcopy -O ihex -R .eeprom target/avr-none/release/uno-demo.elf target/avr-none/release/uno-demo.hex
+avr-objcopy -O ihex -R .eeprom target/avr-none/release/uno-test.elf target/avr-none/release/uno-test.hex
+```
+
+Логика регулятора и защит находится в [supervisor.rs](crates/thermal-core/src/supervisor.rs), обработка команд — в [protocol.rs](crates/thermal-core/src/protocol.rs), проверочные сценарии — в [stand.rs](crates/thermal-core/tests/stand.rs).

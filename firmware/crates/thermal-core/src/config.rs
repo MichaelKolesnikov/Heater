@@ -5,6 +5,7 @@
 //! also reports raw counts/millivolts so the PC side can recalibrate without
 //! reflashing.
 
+#[cfg(target_arch = "avr")]
 use crate::onewire::RomId;
 use crate::pressure::PressureCal;
 
@@ -12,9 +13,11 @@ use crate::pressure::PressureCal;
 /// the first device found by a bus scan is treated as the outlet.
 ///
 /// Run `uno-test`, read the SCAN output, then fill this in.
+#[cfg(target_arch = "avr")]
 pub const OUTLET_ROM: Option<RomId> = None;
 /// DS18B20 ROM address of the inlet ("Tвх") probe. `None` = auto-assign:
 /// the second device found by a bus scan is treated as the inlet.
+#[cfg(target_arch = "avr")]
 pub const INLET_ROM: Option<RomId> = None;
 
 /// UNVERIFIED placeholder: sensor assumed -100..+1000 kPa over 0.5..4.5 V
@@ -41,10 +44,8 @@ pub const FLOW_PULSES_PER_LITRE: u32 = 450;
 /// Safety trip threshold: either probe at or above this latches a stop.
 pub const TRIP_MILLIC: i32 = 50_000;
 
-/// Heat command is time-proportioned ("burst") over a 100 ms frame
-/// (5 mains cycles at 50 Hz) rather than high-frequency PWM. That is the
-/// correct way to drive a zero-cross SSR / whole-cycle heater regulator,
-/// and harmless for a slow thermal load behind a DC MOSFET too. If a DC
-/// MOSFET heater is fitted and smooth PWM is wanted, switch D5 to a PWM
-/// timer pin instead and drop the burst gating in the binaries.
-pub const HEAT_BURST_FRAME_MS: u32 = 100;
+/// Outlet thermostat. With a 49 C target the upper switch point is
+/// 49.5 C, below the independent software trip on either probe.
+pub const MIN_TARGET_MC: i32 = 1_000;
+pub const MAX_TARGET_MC: i32 = 49_000;
+pub const HYSTERESIS_MC: i32 = 500;

@@ -1,42 +1,24 @@
-//! `uno-demo` - the thermal-stand demo firmware.
-//!
-//! A PC over USB (57600 baud) sets heater/pump/fan percentages and issues
-//! START/STOP; the firmware reports temperatures, pressures, flow and
-//! state at 1 Hz. All safety decisions live in
-//! `thermal_core::supervisor::Supervisor`, which is the single owner of
-//! RUN_EN (D8):
-//!
-//! - Either probe >= 50 C, any probe failure, loss of K1 feedback while
-//!   running, or unproven/lost flow -> RUN_EN dropped and the fault
-//!   latched. Restart needs healthy probes < 50 C, CLEAR, then START.
-//! - Start order: RUN_EN -> K1 feedback proven -> pump on -> flow proven
-//!   -> heat allowed (and heat is cut whenever flow reads zero again).
-//! - The tank thermostat S1 in the K1 coil circuit is the independent
-//!   hardware backstop for the same 50 C limit.
-//!
-//! Commands: PING STATUS START STOP CLEAR HELP SET HEAT|PUMP|FAN <0..=100>
-
+//! USB control for three separate active-high DC MOS modules.
+//! D5 heater, D9 pump, D10 fan. D7 and D8 unused.
+//! Both temperature probes and proven circulation are required for heat.
 #![no_std]
 #![no_main]
 #![feature(abi_avr_interrupt)]
 
-use arduino_hal::prelude::*;
+use arduino_hal::hal::wdt::{Timeout, Wdt};
 use arduino_hal::simple_pwm::*;
 use panic_halt as _;
+use thermal_core::config::{P1_CAL, P2_CAL};
+use thermal_core::ds18b20::{self, Temperatures};
+use thermal_core::onewire::{OneWire, RomId};
+use thermal_core::protocol::{self, Command, LineReader};
+use thermal_core::supervisor::{CmdError, Inputs, Supervisor};
+use thermal_core::{flow, mos, pressure, rx, time};
 
 type Console = arduino_hal::hal::usart::Usart0<arduino_hal::DefaultClock>;
 
-use thermal_core::config::{HEAT_BURST_FRAME_MS, P1_CAL, P2_CAL};
-use thermal_core::ds18b20::{self, CONVERSION_TIME_MS};
-use thermal_core::flow;
-use thermal_core::onewire::{OneWire, RomId};
-use thermal_core::pressure;
-use thermal_core::protocol::{self, Command, LineReader};
-use thermal_core::supervisor::{CmdError, Inputs, Supervisor};
-use thermal_core::time;
-
 #[avr_device::interrupt(atmega328p)]
-fn TIMER0_COMPA() {
+fn TIMER2_COMPA() {
     time::on_tick();
 }
 
@@ -45,323 +27,272 @@ fn INT0() {
     flow::inc();
 }
 
-fn print_rom(s: &mut Console, rom: &RomId) {
-    for b in rom.0.iter() {
-        let _ = ufmt::uwrite!(s, "{:02X}", *b);
-    }
-}
-
-fn print_temp(s: &mut Console, v: Option<i32>) {
-    match v {
-        Some(mc) => {
-            let _ = ufmt::uwrite!(s, "{}", mc);
-        }
-        None => {
-            let _ = ufmt::uwrite!(s, "ERR");
-        }
-    }
-}
-
-fn print_help(serial: &mut Console) {
-    let _ = ufmt::uwriteln!(serial, "uno-demo commands:");
-    let _ = ufmt::uwriteln!(serial, "  PING");
-    let _ = ufmt::uwriteln!(serial, "  STATUS");
-    let _ = ufmt::uwriteln!(serial, "  START            (needs healthy probes < 50 C)");
-    let _ = ufmt::uwriteln!(serial, "  STOP");
-    let _ = ufmt::uwriteln!(serial, "  CLEAR            unlatch fault when healthy");
-    let _ = ufmt::uwriteln!(serial, "  SET HEAT <0..100>");
-    let _ = ufmt::uwriteln!(serial, "  SET PUMP <0..100>");
-    let _ = ufmt::uwriteln!(serial, "  SET FAN <0..100>");
-    let _ = ufmt::uwriteln!(
-        serial,
-        "Telemetry TLM ... every 1 s; temps in milli-C (ERR = probe fault)"
-    );
-}
-
-fn pct_to_duty(pct: u8) -> u8 {
-    (pct as u16 * 255 / 100) as u8
+#[avr_device::interrupt(atmega328p)]
+fn USART_RX() {
+    rx::on_byte();
 }
 
 #[arduino_hal::entry]
 fn main() -> ! {
     let dp = arduino_hal::Peripherals::take().unwrap();
     let pins = arduino_hal::pins!(dp);
-    let mut serial = arduino_hal::default_serial!(dp, pins, 57600);
+    // Keep the low port latches behind all three PWM outputs. Do not
+    // connect a timer until the corresponding command is nonzero.
+    let timer0 = Timer0Pwm::new(dp.TC0, Prescaler::Prescale64);
+    let timer1 = Timer1Pwm::new(dp.TC1, Prescaler::Prescale64);
+    let mut heat = pins.d5.into_output().into_pwm(&timer0);
+    let mut pump = pins.d9.into_output().into_pwm(&timer1);
+    let mut fan = pins.d10.into_output().into_pwm(&timer1);
+    mos::drive(&mut heat, 0);
+    mos::drive(&mut pump, 0);
+    mos::drive(&mut fan, 0);
 
-    // --- pins -----------------------------------------------------------
+    let mut serial = arduino_hal::default_serial!(dp, pins, 57600);
+    serial.listen(arduino_hal::hal::usart::Event::RxComplete);
+    let mut led = pins.d13.into_output();
     let mut adc = arduino_hal::Adc::new(dp.ADC, Default::default());
     let a0 = pins.a0.into_analog_input(&mut adc);
     let a1 = pins.a1.into_analog_input(&mut adc);
-    let _flow_pin = pins.d2.into_floating_input(); // INT0 input
+    let _flow_pin = pins.d2.into_floating_input();
     let mut bus = OneWire::new(pins.d4.into_opendrain_high());
-    let k1_fb = pins.d7.into_pull_up_input();
-    let mut run_en = pins.d8.into_output();
-    run_en.set_low();
-    let mut heat = pins.d5.into_output();
-    heat.set_low();
-    let mut led = pins.d13.into_output();
-    led.set_low();
 
-    let timer1 = Timer1Pwm::new(dp.TC1, Prescaler::Prescale64);
-    let mut pump = pins.d9.into_output().into_pwm(&timer1);
-    let mut fan = pins.d10.into_output().into_pwm(&timer1);
-    pump.set_duty(0);
-    fan.set_duty(0);
-    pump.enable();
-    fan.enable();
-
-    // --- interrupts: millis tick + flow pulses -------------------------
-    time::init(dp.TC0);
-    dp.EXINT.eicra().modify(|_, w| w.isc0().set(0x02)); // INT0 falling edge
+    // Hardware PWM continues autonomously. Reset to IDLE if the main
+    // loop stops servicing the outputs, or the millisecond clock stalls.
+    let mut watchdog = Wdt::new(dp.WDT, dp.CPU.mcusr());
+    watchdog.start(Timeout::Ms1000).unwrap();
+    let mut last_feed = 0;
+    time::init(dp.TC2);
+    dp.EXINT.eicra().modify(|_, w| w.isc0().set(0x02));
     dp.EXINT.eimsk().modify(|_, w| w.int0().set_bit());
     unsafe { avr_device::interrupt::enable() };
 
-    // --- state ----------------------------------------------------------
     let mut lines = LineReader::new();
     let mut sup = Supervisor::new();
     let mut found = [RomId::ZERO; 4];
     let nfound = bus.search_all(&mut found);
-    let (outlet_rom, inlet_rom) = ds18b20::assign_probes(&found[..nfound]);
+    let (outlet, inlet) = ds18b20::assign_probes(&found[..nfound]);
+    let _ = ufmt::uwrite!(&mut serial, "MOS ready. OFF. OUT=");
+    print_rom(&mut serial, outlet);
+    let _ = ufmt::uwrite!(&mut serial, " IN=");
+    print_rom(&mut serial, inlet);
+    let _ = ufmt::uwriteln!(&mut serial, " HELP");
 
-    let mut t_out_mc: Option<i32> = None;
-    let mut t_in_mc: Option<i32> = None;
-    let mut converting = false;
-    let mut convert_started = 0u32;
-    let mut next_convert = 0u32;
-
-    let mut flow_last_ms = 0u32;
-    let mut flow_last_count = 0u32;
-    let mut flow_hz_x10 = 0u32;
-
-    let mut next_telemetry = 0u32;
-
-    let _ = ufmt::uwriteln!(serial, "uno-demo ready. Outputs OFF. HELP for commands.\r");
-    let _ = ufmt::uwriteln!(serial, "DS18B20 found: {}\r", nfound);
-    for rom in found[..nfound].iter() {
-        let _ = ufmt::uwrite!(serial, "  ROM ");
-        print_rom(&mut serial, rom);
-        let _ = ufmt::uwriteln!(
-            serial,
-            " fam={:02X} crc_ok={}",
-            rom.family(),
-            rom.crc_ok() as u8
-        );
-    }
+    let mut temperatures = Temperatures::new(outlet, inlet);
+    let mut next_telemetry = 0;
 
     loop {
-        let now = time::millis();
-
-        // Latest pressure snapshot (cheap; refreshed every iteration so
-        // STATUS replies are current even between telemetry lines).
-        let p1_counts = adc.read_blocking(&a0);
-        let p2_counts = adc.read_blocking(&a1);
-        let p1_mv = pressure::counts_to_mv(p1_counts);
-        let p2_mv = pressure::counts_to_mv(p2_counts);
-        let k1_feedback = k1_fb.is_low(); // LOW = contactor on
-
-        let inputs = Inputs {
-            now_ms: now,
-            t_out_mc,
-            t_in_mc,
-            k1_feedback,
-            flow_hz_x10,
+        temperatures.poll(&mut bus);
+        let inp = Inputs {
+            now_ms: time::millis(),
+            t_out_mc: temperatures.outlet_mc,
+            t_in_mc: temperatures.inlet_mc,
+            flow_pulses: flow::count(),
+        };
+        let previous = sup.state();
+        // Evaluate new readings before accepting START/CLEAR, even if a
+        // PC command happens to coincide with a sensor failure.
+        sup.tick(&inp);
+        let received = rx::pop();
+        let cmd = match received {
+            Ok(Some(b)) => lines.push(b).map(protocol::parse),
+            Ok(None) => None,
+            Err(()) => {
+                lines = LineReader::new();
+                sup.command_stop();
+                None
+            }
+        };
+        let result = if let Some(c) = cmd {
+            let result = sup.apply(c, &inp);
+            sup.tick(&inp);
+            result
+        } else {
+            Ok(())
         };
 
-        // --- serial input (non-blocking) --------------------------------
-        if let Ok(byte) = serial.read()
-            && let Some(line) = lines.push(byte)
-        {
-            let cmd = protocol::parse(line);
-            match cmd {
-                Command::Ping => {
-                    let _ = ufmt::uwriteln!(serial, "PONG");
-                }
-                Command::Help => print_help(&mut serial),
-                Command::Status => {
-                    print_tlm(
-                        &mut serial,
-                        &sup,
-                        t_out_mc,
-                        t_in_mc,
-                        p1_counts,
-                        p1_mv,
-                        p2_counts,
-                        p2_mv,
-                        flow_hz_x10,
-                        k1_feedback,
-                    );
-                }
-                Command::Start => match sup.command_start(&inputs) {
-                    Ok(()) => {
-                        let _ = ufmt::uwriteln!(serial, "OK START");
-                    }
-                    Err(e) => print_cmd_err(&mut serial, e),
-                },
-                Command::Stop => {
-                    sup.command_stop();
-                    let _ = ufmt::uwriteln!(serial, "OK STOP");
-                }
-                Command::ClearFault => match sup.command_clear(&inputs) {
-                    Ok(()) => {
-                        let _ = ufmt::uwriteln!(serial, "OK CLEAR");
-                    }
-                    Err(e) => print_cmd_err(&mut serial, e),
-                },
-                Command::SetHeat(v) => {
-                    sup.set_heat_pct(v);
-                    let _ = ufmt::uwriteln!(serial, "OK SET HEAT {}", v);
-                }
-                Command::SetPump(v) => {
-                    sup.set_pump_pct(v);
-                    let _ = ufmt::uwriteln!(serial, "OK SET PUMP {}", v);
-                }
-                Command::SetFan(v) => {
-                    sup.set_fan_pct(v);
-                    let _ = ufmt::uwriteln!(serial, "OK SET FAN {}", v);
-                }
-                Command::ParseError => {
-                    let _ = ufmt::uwriteln!(serial, "ERR PARSE");
-                }
-                Command::Unknown => {
-                    let _ = ufmt::uwriteln!(serial, "ERR UNKNOWN (HELP)");
-                }
-                _ => {
-                    let _ = ufmt::uwriteln!(serial, "ERR NOT_IN_DEMO_FW (HELP)");
-                }
-            }
+        // No blocking serial writes between a stop/trip and the pin update.
+        let out = sup.outputs();
+        mos::drive(&mut heat, mos::duty(out.heat_pct));
+        mos::drive(&mut pump, mos::duty(out.pump_pct));
+        mos::drive(&mut fan, mos::duty(out.fan_pct));
+        if inp.now_ms != last_feed {
+            watchdog.feed();
+            last_feed = inp.now_ms;
         }
 
-        // --- DS18B20 conversion scheduler --------------------------------
-        if !converting && time::reached(now, next_convert) {
-            if ds18b20::convert_all(&mut bus) {
-                converting = true;
-                convert_started = now;
-            } else {
-                t_out_mc = None;
-                t_in_mc = None;
-                next_convert = now + 1000;
-            }
+        if received.is_err() {
+            let _ = ufmt::uwriteln!(&mut serial, "ERR RX STOP");
         }
-        if converting && time::elapsed_ms(now, convert_started) >= CONVERSION_TIME_MS {
-            t_out_mc = outlet_rom.and_then(|r| ds18b20::read_temp_millic(&mut bus, &r));
-            t_in_mc = inlet_rom.and_then(|r| ds18b20::read_temp_millic(&mut bus, &r));
-            converting = false;
-            next_convert = now + 250;
+        if let Some(c) = cmd {
+            reply(&mut serial, c, result);
         }
-
-        // --- flow frequency window (250 ms) ------------------------------
-        if time::elapsed_ms(now, flow_last_ms) >= 250 {
-            let c = flow::count();
-            let delta = c.wrapping_sub(flow_last_count);
-            flow_hz_x10 = flow::hz_x10(delta, time::elapsed_ms(now, flow_last_ms));
-            flow_last_count = c;
-            flow_last_ms = now;
-        }
-
-        // --- supervisor tick + apply outputs ------------------------------
-        let tick_inputs = Inputs {
-            flow_hz_x10,
-            ..inputs
-        };
-        let prev_state = sup.state();
-        sup.tick(&tick_inputs);
-        if sup.state() != prev_state {
+        if sup.state() != previous {
             let _ = ufmt::uwriteln!(
-                serial,
+                &mut serial,
                 "STATE {} fault={}",
                 sup.state().name(),
                 sup.fault().name()
             );
         }
-        let out = sup.outputs();
-
-        if out.run_en {
-            run_en.set_high();
-        } else {
-            run_en.set_low();
-        }
-        pump.set_duty(pct_to_duty(out.pump_pct));
-        fan.set_duty(pct_to_duty(out.fan_pct));
-        // Heater: time-proportioned burst over HEAT_BURST_FRAME_MS
-        // (whole mains cycles for a zero-cross SSR; see config.rs).
-        if out.heat_pct > 0 && (now % HEAT_BURST_FRAME_MS) < out.heat_pct as u32 {
-            heat.set_high();
-        } else {
-            heat.set_low();
-        }
-
-        // --- periodic telemetry -------------------------------------------
-        if time::reached(now, next_telemetry) {
+        let periodic = time::reached(inp.now_ms, next_telemetry);
+        if periodic {
             led.toggle();
-            print_tlm(
+            next_telemetry = inp.now_ms.wrapping_add(1000);
+        }
+        if periodic || cmd == Some(Command::Status) {
+            print_status(
                 &mut serial,
                 &sup,
-                t_out_mc,
-                t_in_mc,
-                p1_counts,
-                p1_mv,
-                p2_counts,
-                p2_mv,
-                flow_hz_x10,
-                k1_feedback,
+                &inp,
+                adc.read_blocking(&a0),
+                adc.read_blocking(&a1),
             );
-            next_telemetry = now + 1000;
         }
     }
 }
 
-fn print_cmd_err(serial: &mut Console, e: CmdError) {
-    let _ = ufmt::uwriteln!(
-        serial,
-        "ERR {}",
-        match e {
-            CmdError::NotIdle => "NOT_IDLE",
-            CmdError::FaultLatched => "FAULT_LATCHED CLEAR first",
-            CmdError::SensorFault => "SENSOR_FAULT",
-            CmdError::OverTemp => "OVER_TEMP",
+fn print_rom(s: &mut Console, rom: Option<RomId>) {
+    if let Some(id) = rom {
+        for b in id.0 {
+            let _ = ufmt::uwrite!(s, "{:02X}", b);
         }
-    );
+    } else {
+        let _ = ufmt::uwrite!(s, "ERR");
+    }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn print_tlm(
-    serial: &mut Console,
-    sup: &Supervisor,
-    t_out_mc: Option<i32>,
-    t_in_mc: Option<i32>,
-    p1_counts: u16,
-    p1_mv: u16,
-    p2_counts: u16,
-    p2_mv: u16,
-    flow_hz_x10: u32,
-    k1_feedback: bool,
-) {
+fn print_target(s: &mut Console, mc: Option<i32>) {
+    if let Some(value) = mc {
+        let tenths = (value / 100) as u16;
+        let _ = ufmt::uwrite!(s, "{}.{}", tenths / 10, tenths % 10);
+    } else {
+        let _ = ufmt::uwrite!(s, "OFF");
+    }
+}
+
+fn reply(s: &mut Console, cmd: Command, result: Result<(), CmdError>) {
+    if let Err(e) = result {
+        let _ = ufmt::uwriteln!(
+            s,
+            "ERR {}",
+            match e {
+                CmdError::NotIdle => "NOT_IDLE",
+                CmdError::FaultLatched => "FAULT_LATCHED",
+                CmdError::SensorFault => "SENSOR_FAULT",
+                CmdError::OverTemp => "OVER_TEMP",
+                CmdError::PumpOff => "SET PUMP 1..100",
+                CmdError::TargetRange => "TEMP 1..49 C",
+            }
+        );
+        return;
+    }
+    match cmd {
+        Command::Ping => {
+            let _ = ufmt::uwriteln!(s, "PONG");
+        }
+        Command::Help => {
+            let _ = ufmt::uwriteln!(
+                s,
+                "PING STATUS START STOP CLEAR\nSET PUMP|FAN|HEAT 0..100\nSET TEMP 1..49 C (e.g. SET TEMP 35.5) or SET TEMP OFF\nAUTO uses SET HEAT as ON duty (default 0)."
+            );
+        }
+        Command::Start => {
+            let _ = ufmt::uwriteln!(s, "OK START");
+        }
+        Command::Stop | Command::StopAll => {
+            let _ = ufmt::uwriteln!(s, "OK STOP");
+        }
+        Command::ClearFault => {
+            let _ = ufmt::uwriteln!(s, "OK CLEAR");
+        }
+        Command::SetHeat(v) => {
+            let _ = ufmt::uwriteln!(s, "OK SET HEAT {}", v);
+        }
+        Command::SetPump(v) => {
+            let _ = ufmt::uwriteln!(s, "OK SET PUMP {}", v);
+        }
+        Command::SetFan(v) => {
+            let _ = ufmt::uwriteln!(s, "OK SET FAN {}", v);
+        }
+        Command::SetTemp(t) => {
+            let _ = ufmt::uwrite!(s, "OK SET TEMP ");
+            print_target(s, t);
+            let _ = ufmt::uwriteln!(s, "");
+        }
+        Command::Status => {}
+        Command::ParseError => {
+            let _ = ufmt::uwriteln!(s, "ERR PARSE");
+        }
+        _ => {
+            let _ = ufmt::uwriteln!(s, "ERR UNKNOWN (HELP)");
+        }
+    }
+}
+
+fn print_temp(s: &mut Console, v: Option<i32>) {
+    if let Some(mc) = v {
+        let _ = ufmt::uwrite!(s, "{}", mc);
+    } else {
+        let _ = ufmt::uwrite!(s, "ERR");
+    }
+}
+
+fn print_celsius(s: &mut Console, reading: Option<i32>) {
+    if let Some(mc) = reading {
+        let v = mc.unsigned_abs();
+        let _ = ufmt::uwrite!(
+            s,
+            "{}{}.{}{}{}",
+            if mc < 0 { "-" } else { "" },
+            v / 1000,
+            v / 100 % 10,
+            v / 10 % 10,
+            v % 10
+        );
+    } else {
+        let _ = ufmt::uwrite!(s, "ERR");
+    }
+}
+
+fn print_status(s: &mut Console, sup: &Supervisor, inp: &Inputs, p1: u16, p2: u16) {
     let out = sup.outputs();
     let (sp_heat, sp_pump, sp_fan) = sup.setpoints();
+    let mv1 = pressure::counts_to_mv(p1);
+    let mv2 = pressure::counts_to_mv(p2);
+    let hz = sup.flow_hz_x10();
     let _ = ufmt::uwrite!(
-        serial,
-        "TLM state={} fault={} tout_mc=",
+        s,
+        "TLM state={} fault={} mode={} target_c=",
         sup.state().name(),
-        sup.fault().name()
+        sup.fault().name(),
+        if sup.target_mc().is_some() {
+            "AUTO"
+        } else {
+            "MANUAL"
+        }
     );
-    print_temp(serial, t_out_mc);
-    let _ = ufmt::uwrite!(serial, " tin_mc=");
-    print_temp(serial, t_in_mc);
+    print_target(s, sup.target_mc());
+    let _ = ufmt::uwrite!(s, " outlet_c=");
+    print_celsius(s, inp.t_out_mc);
+    let _ = ufmt::uwrite!(s, " inlet_c=");
+    print_celsius(s, inp.t_in_mc);
+    let _ = ufmt::uwrite!(s, " tout_mc=");
+    print_temp(s, inp.t_out_mc);
+    let _ = ufmt::uwrite!(s, " tin_mc=");
+    print_temp(s, inp.t_in_mc);
     let _ = ufmt::uwriteln!(
-        serial,
-        " p1_counts={} p1_mv={} p1_kpa_x10={} p2_counts={} p2_mv={} p2_kpa_x10={} dp_mv={} flow_hz_x10={} flow_lmin_x100={} flow_pulses={} k1fb={} runen={} heat_sp={} heat_out={} pump_sp={} pump_out={} fan_sp={} fan_out={}",
-        p1_counts,
-        p1_mv,
-        pressure::mv_to_kpa_x10(&P1_CAL, p1_mv),
-        p2_counts,
-        p2_mv,
-        pressure::mv_to_kpa_x10(&P2_CAL, p2_mv),
-        p2_mv as i32 - p1_mv as i32,
-        flow_hz_x10,
-        flow::lmin_x100(flow_hz_x10),
-        flow::count(),
-        k1_feedback as u8,
-        out.run_en as u8,
+        s,
+        " p1_counts={} p1_mv={} p1_kpa_x10={} p2_counts={} p2_mv={} p2_kpa_x10={} dp_mv={} flow_hz_x10={} flow_lmin_x100={} flow_pulses={} heat_sp={} heat_out={} pump_sp={} pump_out={} fan_sp={} fan_out={}",
+        p1,
+        mv1,
+        pressure::mv_to_kpa_x10(&P1_CAL, mv1),
+        p2,
+        mv2,
+        pressure::mv_to_kpa_x10(&P2_CAL, mv2),
+        mv2 as i32 - mv1 as i32,
+        hz,
+        flow::lmin_x100(hz),
+        inp.flow_pulses,
         sp_heat,
         out.heat_pct,
         sp_pump,

@@ -7,19 +7,24 @@
 //! - A0/A1  pressure sensors p1 (suction) / p2 (discharge), 0.5-4.5 V on 5 V supply
 //! - D2     YF-S201 flow pulses (INT0, open-collector with 4.7 kOhm pull-up R2)
 //! - D4     shared 1-Wire DQ for two DS18B20 probes (4.7 kOhm pull-up R1)
-//! - D5     heater regulator command (time-proportioned burst, see supervisor)
-//! - D9/D10 pump / fan PWM commands
-//! - D8     RUN_EN: enables the K1 contactor coil driver (Q1)
-//! - D7     K1 aux contact feedback, INPUT_PULLUP: LOW == contactor confirmed
+//! - D5 / D9 / D10 active-high MOS inputs for heater / pump / fan.
+//! - Timer0 and Timer1 provide PWM, Timer2 supplies the millisecond clock.
 
 #![no_std]
 
 pub mod config;
-pub mod ds18b20;
 pub mod flow;
-pub mod onewire;
 pub mod pressure;
 pub mod protocol;
 pub mod supervisor;
 pub mod time;
 pub mod timed;
+
+#[cfg(target_arch = "avr")]
+pub mod ds18b20;
+#[cfg(target_arch = "avr")]
+pub mod mos;
+#[cfg(target_arch = "avr")]
+pub mod onewire;
+#[cfg(target_arch = "avr")]
+pub mod rx;

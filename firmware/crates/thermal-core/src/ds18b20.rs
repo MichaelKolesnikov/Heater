@@ -5,8 +5,8 @@
 //! scratchpad individually by ROM id. That keeps the supervisor loop
 //! non-blocking: start a conversion, poll later, read.
 
-use crate::config;
 use crate::onewire::{OneWire, RomId, crc8};
+use crate::{config, time};
 use arduino_hal::port::PinOps;
 
 const CMD_CONVERT_T: u8 = 0x44;
@@ -42,7 +42,8 @@ pub fn read_scratchpad<PIN: PinOps>(bus: &mut OneWire<PIN>, rom: &RomId) -> Opti
     for b in scratch.iter_mut() {
         *b = bus.read_byte();
     }
-    if crc8(&scratch[..8]) != scratch[8] {
+    // A bus held low produces a valid CRC for nine zero bytes.
+    if scratch == [0; 9] || crc8(&scratch[..8]) != scratch[8] {
         return None;
     }
     Some(scratch)
@@ -52,7 +53,7 @@ pub fn read_scratchpad<PIN: PinOps>(bus: &mut OneWire<PIN>, rom: &RomId) -> Opti
 /// Returns None for the power-on-reset sentinel value.
 pub fn temp_millic(scratch: &[u8; 9]) -> Option<i32> {
     let raw = i16::from_le_bytes([scratch[0], scratch[1]]);
-    if raw == POWER_ON_RAW {
+    if raw == POWER_ON_RAW || !(-880..=2000).contains(&raw) {
         return None;
     }
     // 1 LSB = 62.5 milli-C, so milliC = raw * 125 / 2.
@@ -69,8 +70,16 @@ pub fn temp_raw(scratch: &[u8; 9]) -> i16 {
 /// device = outlet, next distinct device = inlet). Verify on the bench
 /// with `uno-test` SCAN and then pin the ROMs in `config.rs`.
 pub fn assign_probes(found: &[RomId]) -> (Option<RomId>, Option<RomId>) {
-    let outlet = config::OUTLET_ROM.or_else(|| found.first().copied());
-    let inlet = config::INLET_ROM.or_else(|| found.iter().copied().find(|r| Some(*r) != outlet));
+    let mut probes = found
+        .iter()
+        .copied()
+        .filter(|r| r.family() == 0x28 && r.crc_ok());
+    let outlet =
+        config::OUTLET_ROM.or_else(|| probes.clone().find(|r| Some(*r) != config::INLET_ROM));
+    let inlet = config::INLET_ROM.or_else(|| probes.find(|r| Some(*r) != outlet));
+    if outlet == inlet {
+        return (None, None);
+    }
     (outlet, inlet)
 }
 
@@ -79,4 +88,48 @@ pub fn assign_probes(found: &[RomId]) -> (Option<RomId>, Option<RomId>) {
 pub fn read_temp_millic<PIN: PinOps>(bus: &mut OneWire<PIN>, rom: &RomId) -> Option<i32> {
     let scratch = read_scratchpad(bus, rom)?;
     temp_millic(&scratch)
+}
+
+/// Keep the latest pair together and time conversions from the end of
+/// the convert command. Failed reads invalidate the affected sample.
+pub struct Temperatures {
+    outlet: Option<RomId>,
+    inlet: Option<RomId>,
+    converting: Option<u32>,
+    next_convert: u32,
+    pub outlet_mc: Option<i32>,
+    pub inlet_mc: Option<i32>,
+}
+
+impl Temperatures {
+    pub fn new(outlet: Option<RomId>, inlet: Option<RomId>) -> Self {
+        Self {
+            outlet,
+            inlet,
+            converting: None,
+            next_convert: 0,
+            outlet_mc: None,
+            inlet_mc: None,
+        }
+    }
+
+    pub fn poll<PIN: PinOps>(&mut self, bus: &mut OneWire<PIN>) {
+        let now = time::millis();
+        if let Some(started) = self.converting {
+            if time::elapsed_ms(now, started) >= CONVERSION_TIME_MS {
+                self.outlet_mc = self.outlet.and_then(|r| read_temp_millic(bus, &r));
+                self.inlet_mc = self.inlet.and_then(|r| read_temp_millic(bus, &r));
+                self.converting = None;
+                self.next_convert = now.wrapping_add(250);
+            }
+        } else if time::reached(now, self.next_convert) {
+            if convert_all(bus) {
+                self.converting = Some(time::millis());
+            } else {
+                self.outlet_mc = None;
+                self.inlet_mc = None;
+                self.next_convert = now.wrapping_add(1000);
+            }
+        }
+    }
 }
