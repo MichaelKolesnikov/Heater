@@ -39,4 +39,5 @@ low-voltage section.
 
 BT1 «DS18B20 · tank outlet», BT2 «DS18B20 · tank inlet»; symbol
 `ThermalStand:DS18B20_Probe` (pin numbering as for a TO-92 DS18B20);
-4.7 kΩ pull-ups — confirmed by calculation.
+R1 4.7 kΩ pull-up on the shared DQ line — confirmed by calculation
+(R2 4.7 kΩ in the same revision is the flow-sensor OUT pull-up on D2).

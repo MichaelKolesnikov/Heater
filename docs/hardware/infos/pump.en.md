@@ -34,13 +34,15 @@ R:+             BLK:-
 - Red wire is +24 V, black is GND; keep the polarity.
 - **Dry running is prohibited**: the pump must sit under water before power
   is applied.
+- **Set the 24 V unit's (LeaDer) DIP switch «Brightness» to 100 % before
+  connecting the pump** — otherwise the pump receives a reduced voltage.
 - DC only; never connect directly to 220 V mains.
 
-## Status in the current build (single 36 V PSU)
+## Status in the current build (two units: 24 V and 12 V)
 
 Sheet 06 of the [connection-diagram](../../connection-diagram.pdf): the key's
-VIN input receives **24 V from a DC/DC converter** (example: MEAN WELL
-DDR-60L-24, 24 V / 2.5 A) behind the branch input protection. Command —
+VIN input receives **24 V directly from the 24 V unit** (LeaDer 500W-24V,
+24 V / 20.8 A) behind the branch input protection. Command —
 **D9 `PUMP_CMD`**.
 
 - Key: a motor-rated 24 V module. Check inrush current and voltage margin in
@@ -49,7 +51,7 @@ DDR-60L-24, 24 V / 2.5 A) behind the branch input protection. Command —
 - Mode: **0 or 100 % only** until the manufacturer confirms supply-side PWM
   is acceptable (the firmware itself has no such limit, ~977 Hz).
 - First start — with the loop filled and the heater physically disconnected.
-- Direct connection to 36 V is prohibited; do not tie the 12 V and 24 V
+- Never feed the pump from the 12 V unit; do not tie the 12 V and 24 V
   positives together.
 
 ## Archived revision (thermal-loop-mos, three PSUs)

@@ -112,13 +112,13 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="ps1" vertex="1" parent="1" value="Один БП&#10;36 В DC&#10;10 А · 360 Вт" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+        <mxCell id="ps1" vertex="1" parent="1" value="Сеть 220 В&#10;два блока:&#10;24 В и 12 В" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
           <mxGeometry as="geometry" x="45" y="230" width="167" height="220" />
         </mxCell>
-        <mxCell id="dc12" vertex="1" parent="1" value="Защита входа&#10;DC/DC 36 → 12 В&#10;Нагрузка 4,55 А" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+        <mxCell id="dc12" vertex="1" parent="1" value="Блок 12 В + защита&#10;ТЭН + Corsair&#10;Нагрузка 4,55 А" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
           <mxGeometry as="geometry" x="260" y="220" width="220" height="144" />
         </mxCell>
-        <mxCell id="dc24" vertex="1" parent="1" value="Защита входа&#10;DC/DC 36 → 24 В&#10;Нагрузка 0,79 А" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
+        <mxCell id="dc24" vertex="1" parent="1" value="Блок 24 В + защита&#10;насос напрямую&#10;Нагрузка 0,79 А" style="shape=rectangle;whiteSpace=wrap;html=0;strokeWidth=1.6;strokeColor=#9C5C20;fillColor=#FFF4E8;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#1C3442;align=center;verticalAlign=middle;spacing=0;">
           <mxGeometry as="geometry" x="260" y="382" width="220" height="72" />
         </mxCell>
         <mxCell id="in-12" edge="1" parent="1" source="ps1" target="dc12" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#9C5C20;exitX=1;exitY=0.28181818;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" value="">

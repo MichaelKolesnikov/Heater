@@ -38,14 +38,14 @@ IP 65      CE
   turn-on. This scheme does not apply to AC coils.
 - The valve is probably normally closed (NC): closed with no power. Verify
   the flow arrow and NC/NO marking on the valve body.
-- DC only; never connect directly to 36 V.
+- DC only; never connect directly to the 24 V unit — the coil is a 12 V part.
 
 ## Status in the current build
 
 Sheet 09 («additional branch · DC coil only») of the
 [connection-diagram](../../connection-diagram.pdf): the coil is listed as
 12 V / 6.5 W / ~0.54 A — **verify against the actual marking**. This variant
-needs a **separate 12 V output channel behind the converter**, its **own
+needs a **separate 12 V output channel from the 12 V unit**, its **own
 key**, a control command, and a check of what happens to the water flow when
 power is lost. In the archived revision the candidate pins are **D6 (free)**
 and D7/D8; the mos schematic itself deliberately left the valve out until

@@ -60,13 +60,14 @@ MADE IN CHINA
 ## Status in the current build (single 36 V PSU)
 
 Sheet 05 of the [connection-diagram](../../connection-diagram.pdf):
-**one Corsair** on the 12 V rail (shared with the heater) through its
-**own** low-voltage MOS key; command — **D10 `FAN_CMD`**; the load return is
-broken by the key; **the tachometer is unused** (pin left free). On a
-typical key module: V+/V− go to the load (+12 V fan wire on V+, return GND
-on V−), VIN/GND come from the converter; never apply 36 V or mains voltage
-to the module. Mode: **0 or 100 %** until supply-side PWM is confirmed by
-the manufacturer. The fan key and the heater key are separate modules even
+**one Corsair** on the 12 V rail from the **12 V unit** (shared with the
+heater) through its **own** low-voltage MOS key; command — **D10
+`FAN_CMD`**; the load return is broken by the key; **the tachometer is
+unused** (pin left free). On a typical key module: V+/V− go to the load
+(+12 V fan wire on V+, return GND on V−), VIN/GND come from the 12 V unit;
+never apply the 24 V (pump unit) voltage or mains voltage to the module.
+Mode: **0 or 100 %** until supply-side PWM is confirmed by the
+manufacturer. The fan key and the heater key are separate modules even
 though they share the 12 V rail.
 
 ## Archived revision (thermal-loop-mos: three PSUs, three fans)

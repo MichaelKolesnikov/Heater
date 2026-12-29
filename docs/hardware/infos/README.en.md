@@ -2,16 +2,17 @@
 
 Facts below are transcribed from the nameplates/markings of the physical
 bench hardware and cross-checked against the current wiring diagram
-([connection-diagram.pdf](../connection-diagram.pdf), one 36 V PSU) and the
-archived KiCad revision `hardware/thermal-loop-mos/`. The directory is
+([connection-diagram.pdf](../connection-diagram.pdf), two PSU units:
+24 V and 12 V) and the archived KiCad revision
+`hardware/thermal-loop-mos/`. The directory is
 self-contained: the repo does not depend on notes outside the repo.
 Russian originals are the same files without the `.en` suffix.
 
 | Component | File | In the current build (36 V) | Data status |
 |---|---|---|---|
-| Mains PSU | [psu-brick.en.md](psu-brick.en.md) | one unit, **36 V / 10 A / 360 W** → 2 × DC/DC (12 V and 24 V) | ✅ nameplate read |
+| Mains PSUs | [psu-brick.en.md](psu-brick.en.md) | **two units: 24 V / 20.8 A** (pump, LeaDer 500W-24V) and **12 V / 33.33 A** (heater + fan, cola B2L400ESB) | ✅ nameplates read |
 | Heater | [heater.en.md](heater.en.md) | **12 V / 50 W**, 12 V rail, key D5 | ⚠️ marking known; immersion rating and independent-protection implementation not chosen |
-| Pump | [pump.en.md](pump.en.md) | 24 V / 19 W, DC/DC 24 V, key D9 | ✅ nameplate known; no manufacturer |
+| Pump | [pump.en.md](pump.en.md) | 24 V / 19 W, directly from the 24 V unit, key D9 | ✅ nameplate known; no manufacturer |
 | Fan | [fans.en.md](fans.en.md) | **one Corsair A1225M12S** on the 12 V rail, key D10, tach unused | ✅ models known; Corsair RPM variant undetermined |
 | Solenoid valve | [solenoid.en.md](solenoid.en.md) | EVI 7/9 — separate 12 V branch, D6 free (sheet 09) | ✅ coil known; role in the plumbing unclear |
 | Temperature probes | [temp-sensors.en.md](temp-sensors.en.md) | DS18B20 ×2 on D4, both used by protection | ✅ |

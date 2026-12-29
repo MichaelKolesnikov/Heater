@@ -26,11 +26,12 @@
 
 The mains (230 V) heater variant is excluded (lab work § 3.1).
 
-## Status in the current build (single 36 V PSU)
+## Status in the current build (two units: 24 V and 12 V)
 
-Sheet 07: the heater and the fan share the **12 V rail** through **separate
-keys**; the heater has its own protection. Command — **D5 `HEAT_CMD`**. The
-diagram shows the variant with two power terminals of a resistive element.
+Sheet 07: the heater and the fan are fed from the **12 V unit** (cola
+B2L400ESB, 12 V / 33.33 A) through **separate keys**; the heater has its own
+protection. Command — **D5 `HEAT_CMD`**. The diagram shows the variant with
+two power terminals of a resistive element.
 
 - Key: a module with a confirmed current rating **above 4.17 A** under bench
   conditions, a 5 V input and ~977 Hz PWM support. Caution: the IRF520's
