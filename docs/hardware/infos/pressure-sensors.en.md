@@ -1,6 +1,6 @@
 # Pressure sensors p1 / p2 — model undetermined
 
-> Source: the schematic assumptions; sheet 08 of the
+> Source: the schematic assumptions; the
 > [connection-diagram](../../connection-diagram.pdf).
 > Русская версия: [pressure-sensors.md](pressure-sensors.md)
 

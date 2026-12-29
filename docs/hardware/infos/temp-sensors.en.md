@@ -1,6 +1,6 @@
 # Temperature probes — DS18B20, waterproof (≥ 2 pcs)
 
-> Sources: the seller listing (AliExpress) and the datasheet; sheet 08 of the
+> Sources: the seller listing (AliExpress) and the datasheet; the
 > [connection-diagram](../../connection-diagram.pdf).
 > Русская версия: [temp-sensors.md](temp-sensors.md)
 
@@ -20,9 +20,9 @@
 
 <https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf>
 
-## Status in the current build (single 36 V PSU)
+## Status in the current build (12 V and 24 V supplies)
 
-Sheet 08: two probes on the shared **D4** line (`DQ_1W`); **one** **4.7 kΩ**
+Two probes on the shared **D4** line (`DQ_1W`); **one** **4.7 kΩ**
 pull-up resistor on the shared line to +5 V; VDD to the Arduino 5 V
 (externally powered, no parasite mode); supply and ground come from the
 low-voltage section.

@@ -1,7 +1,7 @@
 # Flow sensor — YF-S201 (Sea 帝江)
 
 > Source: the sensor's label (recorded in `hardware/thermal-loop-arduino.md`);
-> sheet 08 of the [connection-diagram](../../connection-diagram.pdf).
+> the [connection diagram](../../connection-diagram.pdf).
 > Русская версия: [flow-sensor.md](flow-sensor.md)
 
 ## Label data
@@ -15,7 +15,7 @@
 | Supply | 3.5–24 V DC (5 V in this design) |
 | Output | pulses; verify the output type on the actual unit |
 
-## Status in the current build (single 36 V PSU)
+## Status in the current build (12 V and 24 V supplies)
 
 - Arduino input: **D2** (`FLOW_HZ`).
 - For the compatible version: 5 V supply and common GND from the

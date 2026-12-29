@@ -1,6 +1,6 @@
 # Датчики давления p1 / p2 — модель не определена
 
-> Источник: допущения схемы; лист 08
+> Источник: допущения схемы; см.
 > [connection-diagram](../../connection-diagram.pdf). English: [pressure-sensors.en.md](pressure-sensors.en.md)
 
 ## Что известно
