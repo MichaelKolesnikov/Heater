@@ -1,10 +1,16 @@
-# thermal-loop-mos — bench hardware, MOS-key scheme (target topology)
+# thermal-loop-mos — предыдущая версия схемы KiCad
+
+**Для стенда с одним блоком 36 В** используйте [схему подключения в PDF](../../docs/connection-diagram.pdf), [интерактивную версию](../../docs/connection-diagram.html) или [редактируемый обзор draw.io](../../docs/heater-system.drawio).
+
+- Выход DC/DC 12 В питает нагреватель 50 Вт (D5) и один вентилятор Corsair A1225M12S 0,38 А (D10) через разные ключи. Итого около 4,55 А.
+- Выход DC/DC 24 В питает насос 19 Вт (D9). Красная жила идёт на V+, чёрная на V− проверенного ключа с разрывом минуса.
+- На новой схеме тахометр не задействован. До проверки ключей, разъёма вентилятора и независимой защиты нагрев оставьте отключённым.
+
+Ниже описан прежний вариант с тремя источниками и тремя вентиляторами. Его соединения и номиналы защиты не применяйте к сборке с одним БП.
 
 **ERC: 0 errors / 0 warnings** (kicad-cli via Konnect, after the 2026-12-17/18
 revision). Schematic-only project: no PCB, no footprints — functional/
-interface schematic of bench modules. The obsolete contactor scheme lives in
-`../thermal-loop-uno/` and is left untouched; **this project is the current
-hardware truth.**
+interface schematic of bench modules. The obsolete contactor scheme lives in `../thermal-loop-uno/`.
 
 ## Topology (matches docx §4.3 "Питание" + firmware contract)
 
@@ -27,8 +33,8 @@ internally tied to VIN, V− switched to GND, SIG active-high, COM→GND).
 ## Real parts & conditioning (from hw-info + web research, 2026-12-17)
 
 - **Mains** J2 `Mains_Plug` → PS2 brick L/N/PE (`MAINS_L/N/PE`): PE → FG
-  корпуса (при отсутствии земли — изолировать!), внешний предохранитель T
-  1,6–2 А в фазе **до** выключателя (модуль C14), PE не предохранять.
+  корпуса. Без исправного защитного заземления не включать. Защиту ввода
+  подбирают по паспорту БП. Цепь PE не разрывать.
 - **Pump**: ВКЛ/ВЫКЛ только — ШИМ-рубка 24 В запрещена (внутренний BLDC-драйвер).
   D1 SS54 у клемм насоса, C1 220 мкФ/50 В у ключа. Погружной: без воды не включать.
 - **Fans**: ВКЛ/ВЫКЛ только. D2/D3/D4 SS14 у клемм, C2/C3/C4 220 мкФ/25 В у ключей.
